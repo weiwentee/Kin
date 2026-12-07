@@ -1,14 +1,29 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { RequireRole, RoleRedirect } from './components/Guards'
+import Login from './pages/Login'
+import FamilyHome from './pages/FamilyHome'
+import Setup from './pages/Setup'
+import Visit from './pages/Visit'
+import HelperHome from './pages/HelperHome'
+import HelperNote from './pages/HelperNote'
+
 function App() {
   return (
-    <main className="screen">
-      <h1>Kin</h1>
-      <p className="muted">Ah Ma's care, in one place.</p>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/" element={<RoleRedirect />} />
 
-      <div className="stack">
-        <button className="btn">I'm family</button>
-        <button className="btn btn-secondary">Saya pendamping (helper)</button>
-      </div>
-    </main>
+      {/* Family pages */}
+      <Route path="/family" element={<RequireRole role="family"><FamilyHome /></RequireRole>} />
+      <Route path="/setup" element={<RequireRole role="family"><Setup /></RequireRole>} />
+      <Route path="/visit" element={<RequireRole role="family"><Visit /></RequireRole>} />
+
+      {/* Helper pages */}
+      <Route path="/helper" element={<RequireRole role="helper"><HelperHome /></RequireRole>} />
+      <Route path="/helper/note" element={<RequireRole role="helper"><HelperNote /></RequireRole>} />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
 
