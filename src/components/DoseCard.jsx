@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { clock } from '../lib/time'
+import { doseState } from '../lib/doses'
 import './DoseCard.css'
 
-const LATE_AFTER_MS = 60 * 60 * 1000 // a dose counts as late 1 hour after its time
 const OPENS_BEFORE_MS = 2 * 60 * 60 * 1000 // buttons appear 2 hours before its time
 
 // For testing at any hour: add ?anytime to the address, e.g. localhost:5173/helper?anytime
@@ -20,9 +20,8 @@ export default function DoseCard({ item, log, slot, onMark }) {
   const photoInput = useRef(null)
 
   const slotMs = new Date(slot).getTime()
-  const late = !log && Date.now() - slotMs > LATE_AFTER_MS
   const open = ANYTIME || Date.now() >= slotMs - OPENS_BEFORE_MS
-  const state = log?.status ?? (late ? 'late' : 'due')
+  const state = doseState(log, slot)
 
   async function mark(status, photo) {
     setBusy(true)

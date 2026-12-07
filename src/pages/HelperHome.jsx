@@ -4,7 +4,8 @@ import TopBar from '../components/TopBar'
 import DoseCard from '../components/DoseCard'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
-import { dayRange, isoDay, slotTime, todaySG } from '../lib/time'
+import { slotTime, todaySG } from '../lib/time'
+import { loadDay } from '../lib/doses'
 import { cleanPhoto } from '../lib/image'
 
 export default function HelperHome() {
@@ -16,29 +17,13 @@ export default function HelperHome() {
 
   const load = useCallback(async () => {
     if (!member) return
-    const { from, to } = dayRange(today)
-
-    const [schedule, doses] = await Promise.all([
-      supabase
-        .from('schedule_items')
-        .select('id, time_of_day, days_of_week, dose_amount, dose_unit, note_id, medicines!inner(name, strength, status)')
-        .eq('patient_id', member.patient_id)
-        .eq('medicines.status', 'confirmed') // hide stopped medicines
-        .order('time_of_day'),
-      supabase
-        .from('dose_logs')
-        .select('id, schedule_item_id, status, photo_path, logged_at')
-        .eq('patient_id', member.patient_id)
-        .gte('scheduled_for', from)
-        .lt('scheduled_for', to),
-    ])
-
-    if (schedule.error || doses.error) {
-      setError((schedule.error || doses.error).message)
-      return
+    try {
+      const day = await loadDay(member.patient_id, today)
+      setItems(day.items)
+      setLogs(day.logs)
+    } catch (e) {
+      setError(e.message)
     }
-    setItems(schedule.data.filter((i) => i.days_of_week.includes(isoDay(today))))
-    setLogs(Object.fromEntries(doses.data.map((d) => [d.schedule_item_id, d])))
   }, [member, today])
 
   useEffect(() => {
@@ -73,7 +58,7 @@ export default function HelperHome() {
         },
         { onConflict: 'schedule_item_id,scheduled_for' },
       )
-      .select('id, schedule_item_id, status, photo_path, logged_at')
+      .select('id, schedule_item_id, status, photo_path, logged_at, logged_by')
       .single()
 
     if (error) throw error
