@@ -1,0 +1,48 @@
+// Shared dose logic for the helper's list and the family view.
+import { supabase } from './supabase'
+import { dayRange, isoDay, slotTime } from './time'
+
+export const LATE_AFTER_MS = 60 * 60 * 1000 // a dose counts as late 1 hour after its time
+
+// 'taken' | 'missed' | 'late' | 'due'
+export function doseState(log, slot, now = Date.now()) {
+  if (log) return log.status
+  return now - new Date(slot).getTime() > LATE_AFTER_MS ? 'late' : 'due'
+}
+
+// One day's schedule (confirmed medicines only) plus the dose logs for it.
+// Returns { items: [...schedule items, each with .slot], logs: { schedule_item_id: log } }
+export async function loadDay(patientId, date) {
+  const { from, to } = dayRange(date)
+
+  const [schedule, doses] = await Promise.all([
+    supabase
+      .from('schedule_items')
+      .select('id, time_of_day, days_of_week, dose_amount, dose_unit, note_en, note_id, medicines!inner(name, strength, status)')
+      .eq('patient_id', patientId)
+      .eq('medicines.status', 'confirmed') // hide stopped medicines
+      .order('time_of_day'),
+    supabase
+      .from('dose_logs')
+      .select('id, schedule_item_id, status, photo_path, logged_at, logged_by')
+      .eq('patient_id', patientId)
+      .gte('scheduled_for', from)
+      .lt('scheduled_for', to),
+  ])
+
+  if (schedule.error) throw schedule.error
+  if (doses.error) throw doses.error
+
+  const items = schedule.data
+    .filter((i) => i.days_of_week.includes(isoDay(date)))
+    .map((i) => ({ ...i, slot: slotTime(date, i.time_of_day) }))
+  const logs = Object.fromEntries(doses.data.map((d) => [d.schedule_item_id, d]))
+  return { items, logs }
+}
+
+// A short-lived private link to a dose photo (works for 5 minutes)
+export async function photoLink(path) {
+  const { data, error } = await supabase.storage.from('dose-photos').createSignedUrl(path, 300)
+  if (error) throw error
+  return data.signedUrl
+}
