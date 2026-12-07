@@ -2,8 +2,14 @@
 // Files starting with "_" are not exposed as endpoints by Vercel.
 // The key comes from the AI_API_KEY environment variable and never reaches the browser.
 
+// Main model, then a lighter fallback if the main one is overloaded.
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite";
+const BUSY = [429, 500, 503, 504]; // worth retrying: rate limit or temporary overload
+
+const endpoint = (model) =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // parts: array of Gemini parts, e.g. [{ text: "..." }, { inline_data: { mime_type, data } }]
 export async function callGemini(parts, { temperature = 0 } = {}) {
@@ -12,25 +18,34 @@ export async function callGemini(parts, { temperature = 0 } = {}) {
     throw new HttpError(500, "AI key is not set on the server");
   }
 
-  const res = await fetch(ENDPOINT, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": key,
-    },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts }],
-      generationConfig: { temperature },
-    }),
+  const body = JSON.stringify({
+    contents: [{ role: "user", parts }],
+    generationConfig: { temperature },
   });
 
-  if (!res.ok) {
+  // Main model up to 3 tries (waits 1s, then 2s), then the fallback model up to 2 tries.
+  const attempts = [
+    [MODEL, 0], [MODEL, 1000], [MODEL, 2000],
+    [FALLBACK_MODEL, 0], [FALLBACK_MODEL, 1000],
+  ];
+
+  let res;
+  for (const [model, wait] of attempts) {
+    if (wait) await sleep(wait);
+    res = await fetch(endpoint(model), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body,
+    });
+    if (res.ok) break;
+
     // Log the provider's message on the server only; never send it (or the key) to the browser.
     const detail = await res.text();
-    console.error(`Gemini error ${res.status}:`, detail.slice(0, 500));
-    if (res.status === 429) throw new HttpError(429, "AI is busy, try again in a minute");
-    throw new HttpError(502, "AI request failed");
+    console.error(`Gemini error ${res.status} (${model}):`, detail.slice(0, 500));
+    if (!BUSY.includes(res.status)) throw new HttpError(502, "AI request failed");
   }
+
+  if (!res.ok) throw new HttpError(503, "AI is busy right now, try again in a minute");
 
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts
