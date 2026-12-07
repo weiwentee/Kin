@@ -31,10 +31,11 @@ export async function callGemini(parts, { temperature = 0 } = {}) {
     return JSON.stringify({ contents: [{ role: "user", parts }], generationConfig });
   };
 
-  // Main model up to 3 tries (waits 1s, then 2s), then the fallback model up to 2 tries.
+  // Overload usually lasts minutes, so retrying the busy model just wastes time.
+  // Main model once, then straight to the fallback, then one last try of each after a pause.
   const attempts = [
-    [MODEL, 0], [MODEL, 1000], [MODEL, 2000],
-    [FALLBACK_MODEL, 0], [FALLBACK_MODEL, 1000],
+    [MODEL, 0], [FALLBACK_MODEL, 0],
+    [FALLBACK_MODEL, 1000], [MODEL, 1000],
   ];
 
   let res;
