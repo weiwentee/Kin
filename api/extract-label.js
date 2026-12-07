@@ -37,8 +37,10 @@ Return ONLY a JSON object, no other text, in exactly this shape:
       "days": array of ${JSON.stringify(DAYS)} or null,  // only if the label limits days
       "as_needed": boolean,           // true for "when needed" / "as required"
       "max_per_day": string|null,     // e.g. "8 tablets" or "4 times", only if printed
-      "duration": string|null,        // e.g. "5 days", only if printed
-      "complex_schedule": boolean,    // true if the dose changes over time (e.g. a tapering dose)
+      "duration": string|null,        // e.g. "5 days", only if printed as a total. Never add up stages.
+      "complex_schedule": boolean,    // true if the dose changes over time (e.g. a tapering dose).
+                                      // When true, leave "dose" as "" and "duration" as null;
+                                      // the full instruction goes in "label_text" only.
       "warnings": array of strings,   // printed cautions, e.g. "Swallow whole, do not chew/crush"
       "label_text": string,           // the instruction lines, copied exactly (any language)
       "patient_name": string,         // name printed on the label
@@ -101,7 +103,16 @@ function clean(m = {}) {
     unreadable,
   };
 
-  // Missing core fields can never be "high" confidence.
-  if (!out.name || !out.strength || !out.dose) out.confidence = "low";
+  // A changing dose cannot be summed up as one dose or one duration: the family reads
+  // label_text and sets the schedule by hand. Enforced here so it never depends on the AI.
+  if (out.complex_schedule) {
+    out.dose = "";
+    out.duration = null;
+  }
+
+  // Missing core fields can never be "high" confidence (dose is blank on purpose when complex).
+  if (!out.name || !out.strength || (!out.dose && !out.complex_schedule) || !out.label_text) {
+    out.confidence = "low";
+  }
   return out;
 }
