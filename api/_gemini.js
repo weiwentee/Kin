@@ -18,10 +18,18 @@ export async function callGemini(parts, { temperature = 0 } = {}) {
     throw new HttpError(500, "AI key is not set on the server");
   }
 
-  const body = JSON.stringify({
-    contents: [{ role: "user", parts }],
-    generationConfig: { temperature },
-  });
+  // Thinking (private reasoning before answering) is on by default and slow.
+  // Copying a label needs little of it. Set GEMINI_THINKING=off in Vercel to send no setting.
+  const thinking = process.env.GEMINI_THINKING || "on";
+  const makeBody = (model) => {
+    const generationConfig = { temperature };
+    if (thinking !== "off") {
+      generationConfig.thinkingConfig = {
+        thinkingLevel: model.includes("lite") ? "minimal" : "low",
+      };
+    }
+    return JSON.stringify({ contents: [{ role: "user", parts }], generationConfig });
+  };
 
   // Main model up to 3 tries (waits 1s, then 2s), then the fallback model up to 2 tries.
   const attempts = [
@@ -32,11 +40,13 @@ export async function callGemini(parts, { temperature = 0 } = {}) {
   let res;
   for (const [model, wait] of attempts) {
     if (wait) await sleep(wait);
+    const t0 = Date.now();
     res = await fetch(endpoint(model), {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body,
+      body: makeBody(model),
     });
+    console.log(`Gemini ${model}: ${res.status} in ${Date.now() - t0} ms`);
     if (res.ok) break;
 
     // Log the provider's message on the server only; never send it (or the key) to the browser.
