@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kin dev: summary test</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; font-size: 18px; }
+    textarea { width: 100%; height: 260px; box-sizing: border-box; font-family: monospace; font-size: 13px; }
+    button { font-size: 18px; padding: 10px 16px; margin: 8px 0; }
+    li { margin-bottom: 8px; }
+    .src { font-size: 13px; background: #e7f1fb; border-radius: 10px; padding: 1px 7px; margin-left: 4px; }
+    pre { background: #f4f4f4; padding: 12px; white-space: pre-wrap; font-size: 13px; }
+    .note { color: #a33; }
+  </style>
+</head>
+<body>
+  <h1>Summary test</h1>
+  <p class="note">Developer test page. Synthetic patient only (Lim Ah Mooi, helper Siti).</p>
+
+  <textarea id="data">
+{
+  "medicines": [
+    { "id": "m1", "name": "Metformin", "strength": "500 mg", "instructions": "1 tablet after breakfast and after dinner" },
+    { "id": "m2", "name": "Amlodipine", "strength": "5 mg", "instructions": "1 tablet in the morning, stopped 2 Dec" },
+    { "id": "m3", "name": "Amlodipine", "strength": "10 mg", "instructions": "1 tablet in the morning, started 3 Dec" }
+  ],
+  "doses": [
+    { "id": "d1", "medicine_id": "m2", "due_at": "2026-12-01T08:00", "given_at": "2026-12-01T08:05", "given_by": "Siti" },
+    { "id": "d2", "medicine_id": "m1", "due_at": "2026-12-01T20:00", "given_at": "2026-12-01T20:10", "given_by": "Siti" },
+    { "id": "d3", "medicine_id": "m3", "due_at": "2026-12-03T08:00", "given_at": "2026-12-03T08:02", "given_by": "Siti" },
+    { "id": "d4", "medicine_id": "m3", "due_at": "2026-12-04T08:00", "given_at": "2026-12-04T08:15", "given_by": "Siti" },
+    { "id": "d5", "medicine_id": "m1", "due_at": "2026-12-04T20:00", "given_at": null, "given_by": null },
+    { "id": "d6", "medicine_id": "m3", "due_at": "2026-12-05T08:00", "given_at": "2026-12-05T08:00", "given_by": "Siti" }
+  ],
+  "notes": [
+    { "id": "n1", "author": "Family", "created_at": "2026-12-03T18:00", "original_lang": "en",
+      "english_text": "Clinic changed Amlodipine from 5 mg to 10 mg today." },
+    { "id": "n2", "author": "Siti", "created_at": "2026-12-04T11:30", "original_lang": "id",
+      "original_text": "Nenek bilang pusing waktu bangun dari kursi.",
+      "english_text": "Grandma said she felt dizzy when getting up from the chair." },
+    { "id": "n3", "author": "Siti", "created_at": "2026-12-04T21:00", "original_lang": "id",
+      "original_text": "Nenek tidur cepat, obat malam belum diminum.",
+      "english_text": "Grandma fell asleep early, the evening medicine was not taken." },
+    { "id": "n4", "author": "Siti", "created_at": "2026-12-05T09:00", "original_lang": "id",
+      "original_text": "Pagi ini masih agak pusing.",
+      "english_text": "Still a bit dizzy this morning." }
+  ]
+}
+  </textarea>
+  <button id="go">Make summary</button>
+  <p id="status"></p>
+  <div id="view"></div>
+  <pre id="out"></pre>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // Shows each line with its source ids as small chips.
+    function render(items, title) {
+      if (!items || !items.length) return "";
+      const li = items.map((x) =>
+        `<li>${x.text}${x.source_ids.map((s) => `<span class="src">${s}</span>`).join("")}</li>`
+      ).join("");
+      return `<h2>${title}</h2><ul>${li}</ul>`;
+    }
+
+    $("go").onclick = async () => {
+      let data;
+      try { data = JSON.parse($("data").value); }
+      catch { $("status").textContent = "The JSON in the box is not valid"; return; }
+
+      $("view").innerHTML = "";
+      $("out").textContent = "";
+      $("status").textContent = "Summarising…";
+      const t0 = performance.now();
+      try {
+        const res = await fetch("/api/summarise", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        const json = await res.json();
+        const secs = ((performance.now() - t0) / 1000).toFixed(1);
+        if (!res.ok) {
+          $("status").textContent = `Error ${res.status} after ${secs}s`;
+        } else {
+          $("status").textContent = `Done in ${secs}s · dropped lines: ${json.dropped}`;
+          $("view").innerHTML = render(json.lines, "Summary") + render(json.questions, "Questions for the doctor");
+        }
+        $("out").textContent = JSON.stringify(json, null, 2);
+      } catch (err) {
+        $("status").textContent = "Something went wrong: " + err.message;
+      }
+    };
+  </script>
+</body>
+</html>
