@@ -102,3 +102,9 @@ ol.sum-list > li > div:first-child::before {
     background: none;
   }
 }
+
+.src-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}

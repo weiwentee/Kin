@@ -1,0 +1,224 @@
+/* Supplies */
+
+.sup-msg {
+  margin-bottom: 14px;
+}
+
+.sup-summary {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.sup-stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 78px;
+  padding: 8px 14px;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.sup-stat-num {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.sup-stat.is-warn {
+  background: var(--warn-soft);
+  border-color: #f3c58f;
+}
+
+.sup-stat.is-warn .sup-stat-num {
+  color: var(--warn);
+}
+
+.sup-shop {
+  min-height: 58px;
+  padding: 10px 12px;
+}
+
+.sup-empty {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+  color: var(--accent);
+}
+
+.sup-empty p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.sup-foot {
+  margin-top: 12px;
+}
+
+/* One supply */
+.supply {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sup-low {
+  border: 1.5px solid #f3c58f;
+}
+
+.sup-out {
+  border: 1.5px solid var(--danger);
+}
+
+.supply-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.supply-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 12px;
+}
+
+.kind-diaper { color: #1d4ed8; background: #e0ecff; }
+.kind-nutrition { color: #92400e; background: #fef3c7; }
+.kind-inhaler { color: #6d28d9; background: #ede9fe; }
+.kind-care, .kind-other { color: var(--muted); background: var(--surface-2); }
+
+.supply-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.supply-title strong {
+  font-size: 1.02rem;
+  color: var(--text);
+}
+
+.days-track {
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+
+.days-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.sup-low .days-fill { background: var(--warn); }
+.sup-out .days-fill { background: var(--danger); }
+
+.supply-forecast,
+.supply-basis,
+.supply-reported,
+.supply-buy {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.supply-basis {
+  font-size: 0.82rem;
+  color: var(--faint);
+}
+
+.supply-reported,
+.supply-buy {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+.supply-reported .icon,
+.supply-buy .icon {
+  margin-top: 2px;
+}
+
+.supply-reported {
+  font-weight: 600;
+  color: var(--warn-text);
+  background: var(--warn-soft);
+}
+
+.supply-buy {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.supply-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.supply-actions .btn {
+  min-height: 46px;
+  padding: 8px 12px;
+}
+
+/* Sheets */
+.sheet-field {
+  margin-bottom: 14px;
+}
+
+.sheet .muted {
+  margin-bottom: 14px;
+}
+
+.quick-amounts {
+  margin: 0 0 14px;
+}
+
+.kind-chips {
+  margin-top: 0;
+}
+
+.stop-tracking {
+  display: flex;
+  margin: 8px auto 0;
+}
+
+.stop-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  margin: 10px 0 0;
+  font-size: 0.92rem;
+}
+
+.shop-text {
+  margin: 0 0 16px;
+  padding: 14px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  white-space: pre-wrap;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}

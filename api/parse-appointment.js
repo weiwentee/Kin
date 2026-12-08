@@ -1,6 +1,8 @@
 // POST /api/parse-appointment
-// Sends:   { "text": "There's physiotherapist on the 25th of July, home visit", "today": "2026-12-08" }
-// Returns: { kind_en, kind_id, date, time, place, note_en, note_id, unclear: [field names] }
+// Typed:   { "text": "There's physiotherapist on the 25th of July, home visit", "today": "2026-12-08" }
+// Spoken:  { "audio": "<base64>", "mimeType": "audio/webm", "today": "2026-12-08" }
+// Returns: { heard, kind_en, kind_id, date, time, place, note_en, note_id, unclear: [field names] }
+//          heard = the words Kin wrote down (the typed text, or what was said in the recording)
 //
 // Same safety design as extract-label: copy only what the text says, leave gaps empty,
 // never invent a time. The family checks every field before anything is saved.
@@ -12,6 +14,7 @@ Pull out ONLY what the message says.
 
 Return ONLY JSON:
 {
+  "heard": string,            // VOICE ONLY: exactly what was said, in the language it was said; "" if no clear speech
   "kind_en": string,          // who is coming or where to go, e.g. "Physiotherapist", "Doctor review"
   "kind_id": string,          // the same in Bahasa Indonesia, e.g. "Fisioterapis"
   "day": number|null,         // day of month, e.g. 25
@@ -28,19 +31,50 @@ Rules:
 - Words like "tomorrow" or "next Monday": work them out from today's date given below.
 - No medical advice, no extra words.`;
 
+// iPhone records "audio/mp4", which Gemini calls "audio/m4a".
+const AUDIO_TYPES = {
+  "audio/webm": "audio/webm",
+  "audio/ogg": "audio/ogg",
+  "audio/mp4": "audio/m4a",
+  "audio/m4a": "audio/m4a",
+  "audio/x-m4a": "audio/m4a",
+  "audio/aac": "audio/aac",
+  "audio/mpeg": "audio/mpeg",
+  "audio/wav": "audio/wav",
+};
+
 export default handle(async (body) => {
-  const { text, today } = body;
-  if (typeof text !== "string" || !text.trim() || text.length > 500) {
-    throw new HttpError(400, "Send 'text' under 500 characters");
-  }
+  const { text, audio, mimeType, today } = body;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(today))) {
     throw new HttpError(400, "Send 'today' as YYYY-MM-DD");
   }
 
-  const answer = await callGemini([{ text: `${PROMPT}\n\nToday is ${today}.\nMessage:\n${text.trim()}` }]);
+  let parts;
+  if (audio) {
+    // Spoken: the family says the visit out loud (any language); one call writes it down and fills the fields.
+    const geminiType = AUDIO_TYPES[String(mimeType || "").split(";")[0].trim().toLowerCase()];
+    if (!geminiType) throw new HttpError(400, "Unsupported audio format");
+    if (typeof audio !== "string" || audio.length < 100 || audio.length > 4_000_000) {
+      throw new HttpError(400, "Send a recording under 30 seconds as base64 in 'audio'");
+    }
+    const data = audio.includes(",") ? audio.split(",").pop() : audio;
+    parts = [
+      { text: `${PROMPT}\n\nThe message is the voice recording attached. First write down what was said in "heard".\nToday is ${today}.` },
+      { inline_data: { mime_type: geminiType, data } },
+    ];
+  } else {
+    if (typeof text !== "string" || !text.trim() || text.length > 500) {
+      throw new HttpError(400, "Send 'text' under 500 characters, or 'audio'");
+    }
+    parts = [{ text: `${PROMPT}\n\nToday is ${today}.\nMessage:\n${text.trim()}` }];
+  }
+
+  const answer = await callGemini(parts);
   const raw = parseJson(answer);
 
   const str = (v) => (typeof v === "string" ? v.trim() : "");
+  const heard = audio ? str(raw.heard) : text.trim();
+  if (audio && !heard) throw new HttpError(422, "Couldn't hear that clearly, please try again");
   const unclear = [];
 
   // The year is decided by code, not AI: the next time that day comes round.
@@ -58,7 +92,9 @@ export default handle(async (body) => {
   }
   if (!date) unclear.push("date");
 
-  const time = /^\d{2}:\d{2}$/.test(str(raw.time)) ? str(raw.time) : null;
+  // "9:30" -> "09:30"
+  const tm = /^(\d{1,2}):(\d{2})$/.exec(str(raw.time));
+  const time = tm && Number(tm[1]) < 24 && Number(tm[2]) < 60 ? `${tm[1].padStart(2, "0")}:${tm[2]}` : null;
   if (!time) unclear.push("time");
 
   const place = ["home", "clinic", "other"].includes(raw.place) ? raw.place : null;
@@ -68,6 +104,7 @@ export default handle(async (body) => {
   if (!kind_en) unclear.push("kind");
 
   return {
+    heard,
     kind_en,
     kind_id: str(raw.kind_id),
     date,

@@ -89,14 +89,18 @@ export default function Privacy() {
   return (
     <main className="screen">
       <TopBar back="/family" />
-      <h1>Care &amp; privacy</h1>
+      <header className="hero">
+        <h1>Care &amp; privacy</h1>
+        <p className="hero-sub">What Kin keeps, the helper’s rest days, and who opened what.</p>
+      </header>
 
       {error && <p className="error" role="alert">{error}</p>}
       {message && <div className="headline headline-ok" role="status">{message}</div>}
 
+
       <section className="section">
         <h2>What Kin keeps</h2>
-        <div className="card">
+        <div className="card stack">
           {!held && <p className="muted">Loading…</p>}
           {held && (
             <>
@@ -104,7 +108,7 @@ export default function Privacy() {
               <div className="fam-row"><span>…with voice recordings</span><strong>{held.voice}</strong></div>
               <div className="fam-row"><span>Dose records</span><strong>{held.doses}</strong></div>
               <div className="fam-row"><span>…with photos</span><strong>{held.photos}</strong></div>
-              <p className="muted">{held.oldest ? `Oldest record: ${shortDate(held.oldest)}` : 'No records yet'}</p>
+              <p className="hint">{held.oldest ? `Oldest record: ${shortDate(held.oldest)}` : 'No records yet'}</p>
             </>
           )}
           <label className="field">
@@ -118,7 +122,7 @@ export default function Privacy() {
               <option value={30}>30 days</option>
             </select>
           </label>
-          <p className="muted">Medicines and label photos stay while they’re on the schedule. Kin never asks for NRIC, address or full names.</p>
+          <p className="hint">Medicines and label photos stay while they’re on the schedule. Kin never asks for NRIC, address or full names.</p>
           <button className="btn btn-secondary" disabled={busy} onClick={deleteNow}>
             {busy ? 'Deleting…' : `Delete anything older than ${settings.retention_days} days now`}
           </button>
@@ -136,7 +140,7 @@ export default function Privacy() {
               aria-pressed={settings.helper_rest_days.includes(d)}
               onClick={() => toggleRestDay(d)}
             >
-              {settings.helper_rest_days.includes(d) ? '✓ ' : ''}{label}
+              {label}
             </button>
           ))}
         </div>
@@ -148,7 +152,7 @@ export default function Privacy() {
         <ul className="list">
           {log?.map((e) => (
             <li key={e.id} className="card">
-              <div className="muted note-meta">{shortDate(e.at)} · {clock(e.at)}</div>
+              <div className="log-meta">{shortDate(e.at)} · {clock(e.at)}</div>
               <div>
                 {ACTION_LABELS[e.action] ?? e.action}
                 {e.user_id ? ` · by ${roles[e.user_id] ?? 'someone no longer in the circle'}` : ''}

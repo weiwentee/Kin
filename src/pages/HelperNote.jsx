@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import TopBar from '../components/TopBar'
+import Icon from '../components/Icon'
 import { useAuth } from '../lib/auth'
 import { useLang } from '../lib/lang'
 import { supabase } from '../lib/supabase'
@@ -169,21 +170,23 @@ export default function HelperNote() {
   return (
     <main className="screen">
       <TopBar back="/helper" />
-      <h1>{t('Catatan untuk keluarga', 'Note for the family')}</h1>
-      <p className="muted">
-        {t(
-          'Ceritakan keadaan Nenek dalam Bahasa Indonesia. Keluarga membacanya dalam bahasa Inggris.',
-          'Tell the family how Grandma is, in Bahasa Indonesia. They read it in English.',
-        )}
-      </p>
+      <header className="hero">
+        <h1>{t('Catatan untuk keluarga', 'Note for the family')}</h1>
+        <p className="hero-sub">
+          {t(
+            'Ceritakan keadaan Nenek dalam Bahasa Indonesia. Keluarga membacanya dalam bahasa Inggris.',
+            'Tell the family how Grandma is, in Bahasa Indonesia. They read it in English.',
+          )}
+        </p>
+      </header>
 
       {phase !== 'sent' && (
-        <div className="mode-switch" role="tablist">
+        <div className="segmented" role="tablist">
           <button role="tab" aria-selected={mode === 'voice'} disabled={busy || phase === 'recording' || phase === 'transcribing'} onClick={() => { again(); setMode('voice') }}>
-            🎤 {t('Suara', 'Voice')}
+            <Icon name="mic" size={18} /> {t('Suara', 'Voice')}
           </button>
           <button role="tab" aria-selected={mode === 'text'} disabled={busy || phase === 'recording' || phase === 'transcribing'} onClick={() => { again(); setMode('text') }}>
-            ✏️ {t('Tulis', 'Type')}
+            <Icon name="keyboard" size={18} /> {t('Tulis', 'Type')}
           </button>
         </div>
       )}
@@ -193,7 +196,7 @@ export default function HelperNote() {
       {mode === 'voice' && phase === 'idle' && (
         <div className="stack">
           <button className="record-btn" onClick={start}>
-            <span className="record-dot" aria-hidden="true" />
+            <span className="record-icon"><Icon name="mic" size={26} stroke={2.2} /></span>
             {t('Mulai rekam', 'Start recording')}
           </button>
           <p className="hint center">
@@ -205,7 +208,7 @@ export default function HelperNote() {
       {phase === 'recording' && (
         <div className="stack">
           <button className="record-btn is-recording" onClick={stop}>
-            <span className="record-square" aria-hidden="true" />
+            <span className="record-icon"><Icon name="stop" size={22} /></span>
             {t('Selesai', 'Stop')} · {seconds}s / {MAX_SECONDS}s
           </button>
           <p className="hint center" role="status">{t('Sedang merekam…', 'Recording…')}</p>
@@ -213,7 +216,7 @@ export default function HelperNote() {
       )}
 
       {phase === 'transcribing' && (
-        <p className="card" role="status">{t('Kin sedang menulis catatan Anda…', 'Kin is writing down your note…')}</p>
+        <p className="card working" role="status"><span className="spinner" aria-hidden="true" />{t('Kin sedang menulis catatan Anda…', 'Kin is writing down your note…')}</p>
       )}
 
       {mode === 'voice' && (phase === 'review' || phase === 'sending') && draft && (

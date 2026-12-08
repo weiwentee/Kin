@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import TopBar from '../components/TopBar'
+import TabBar from '../components/TabBar'
+import Icon from '../components/Icon'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { shortDate } from '../lib/time'
@@ -141,14 +143,16 @@ export default function Medicines() {
   }
 
   return (
-    <main className="screen">
+    <main className="screen has-tabs">
       <TopBar back="/family" />
-      <h1>Medicines</h1>
-      <p className="muted">What {name} takes now. Changes reach the helper’s list straight away.</p>
+      <header className="hero">
+        <h1>Medicines</h1>
+        <p className="hero-sub">What {name} takes now. Changes reach the helper’s list straight away.</p>
+      </header>
 
       {error && <p className="error meds-msg" role="alert">{error}</p>}
       {notice && <p className="card meds-msg meds-notice" role="status">{notice}</p>}
-      {!meds && !error && <p className="muted">Loading…</p>}
+      {!meds && !error && <div className="skeleton" />}
 
       {meds && (
         <>
@@ -167,7 +171,9 @@ export default function Medicines() {
                 />
               ))}
             </ul>
-            <Link to="/setup" className="btn btn-secondary">+ Add a medicine</Link>
+            <Link to="/setup" className="btn btn-secondary btn-block">
+              <Icon name="camera" size={20} /> Add a medicine from its label
+            </Link>
           </section>
 
           {stopped.length > 0 && (
@@ -182,6 +188,7 @@ export default function Medicines() {
           )}
         </>
       )}
+      <TabBar />
     </main>
   )
 }
@@ -238,6 +245,9 @@ function MedicineCard({ med, items, onStop, onChange, onDone }) {
           )}
           {med.instructions_en && <p className="med-sub">{med.instructions_en}</p>}
           <p className="med-sub">Confirmed {shortDate(med.confirmed_at ?? med.created_at)}</p>
+          <Link to={`/supplies?medicine=${med.id}`} className="link track-link">
+            <Icon name="box" size={17} /> Track stock
+          </Link>
         </>
       )}
 

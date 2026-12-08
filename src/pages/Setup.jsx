@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import TopBar from '../components/TopBar'
+import TopBar, { useBack } from '../components/TopBar'
+import Icon from '../components/Icon'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { cleanPhoto } from '../lib/image'
@@ -105,6 +105,16 @@ export default function Setup() {
   const [notice, setNotice] = useState('')
   const [saved, setSaved] = useState([])
   const fileInput = useRef(null)
+  const goBack = useBack('/medicines')
+
+  // Back while checking a label: ask first, so ticked lines aren't lost by one tap.
+  // Returns true when it handled Back itself (stayed on the page).
+  function confirmLeave() {
+    if ((phase === 'review' || phase === 'saving') && drafts.length) {
+      return !window.confirm('Leave without saving? The medicines you checked will not be added.')
+    }
+    return false
+  }
 
   // Medicines already confirmed, to spot a new strength of the same medicine.
   useEffect(() => {
@@ -267,9 +277,11 @@ export default function Setup() {
 
   return (
     <main className="screen">
-      <TopBar back="/family" />
-      <h1>Add a medicine</h1>
-      <p className="muted">Photograph the label. Kin drafts the schedule, and you confirm each line before it is saved.</p>
+      <TopBar back="/medicines" onBack={confirmLeave} />
+      <header className="hero">
+        <h1>Add a medicine</h1>
+        <p className="hero-sub">Photograph the label. Kin drafts the schedule, and you confirm each line before it is saved.</p>
+      </header>
 
       <input ref={fileInput} type="file" accept="image/*" capture="environment" hidden onChange={onPhotoPicked} />
 
@@ -278,7 +290,9 @@ export default function Setup() {
       {phase === 'start' && (
         <div className="stack">
           {photo && <img className="label-photo" src={photo.url} alt="The label photo you took" />}
-          <button className="btn" onClick={() => fileInput.current?.click()}>📷 Photograph a label</button>
+          <button className="btn" onClick={() => fileInput.current?.click()}>
+            <Icon name="camera" /> Photograph a label
+          </button>
           <button className="btn btn-secondary" onClick={typeByHand}>Type it in instead</button>
           <p className="hint">Use a mock label only. Lay the box flat, fill the frame with the label, and avoid glare.</p>
         </div>
@@ -287,7 +301,7 @@ export default function Setup() {
       {phase === 'reading' && (
         <div className="stack">
           {photo && <img className="label-photo" src={photo.url} alt="The label photo you took" />}
-          <p className="card reading" role="status">Reading the label…</p>
+          <p className="card working" role="status"><span className="spinner" aria-hidden="true" /> Reading the label…</p>
         </div>
       )}
 
@@ -352,8 +366,10 @@ export default function Setup() {
             <p className="muted">The helper now sees {saved.length === 1 ? 'it' : 'them'} on her list in Bahasa Indonesia.</p>
           </div>
           {notice && <p className="hint">{notice}</p>}
-          <button className="btn" onClick={reset}>📷 Add another label</button>
-          <Link to="/family" className="btn btn-secondary">Back to home</Link>
+          <button className="btn" onClick={reset}>
+            <Icon name="camera" /> Add another label
+          </button>
+          <button className="btn btn-secondary" onClick={goBack}>Done</button>
         </div>
       )}
     </main>

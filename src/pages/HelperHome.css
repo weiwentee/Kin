@@ -1,0 +1,302 @@
+/* Helper home: today's medicines, grouped by part of the day */
+
+.helper-progress {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 20px;
+  padding: 10px 8px 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.helper-progress > span {
+  font-size: 0.95rem;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.helper-progress strong {
+  color: var(--text);
+}
+
+.speak-all {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.period {
+  margin-bottom: 18px;
+}
+
+.period .list {
+  margin-bottom: 0;
+}
+
+.period-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 4px 8px;
+}
+
+.period-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.period-state {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--warn);
+}
+
+.period-state.is-done {
+  color: var(--accent);
+}
+
+/* Grandkid messages card */
+.gk-card {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+
+.gk-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  color: #92400e;
+  background: #fef3c7;
+  border-radius: 50%;
+}
+
+.gk-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.gk-card-text strong {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.gk-card-play {
+  color: var(--accent);
+}
+
+/* Big dark "Record a voice note" button from the canvas.
+   Not floating: a floating button would cover the dose buttons. */
+.voice-cta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  color: #ffffff;
+  text-decoration: none;
+  background: var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 10px 30px rgb(28 35 33 / 25%);
+}
+
+.voice-cta-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  color: var(--ink);
+  background: var(--amber);
+  border-radius: 50%;
+}
+
+.voice-cta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: #d5dbd9;
+}
+
+.voice-cta-text strong {
+  font-size: 1.08rem;
+  color: #ffffff;
+}
+
+/* Grandkid sheet */
+.gk-sheet {
+  text-align: center;
+}
+
+.gk-burst {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin: 4px auto 12px;
+  color: #b45309;
+  background: radial-gradient(circle, #fef3c7 60%, #fde68a);
+  border-radius: 50%;
+}
+
+.gk-reason {
+  margin: 0 0 2px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.gk-title {
+  font-size: 1.5rem !important;
+}
+
+.gk-from {
+  margin: 0 0 20px;
+  font-size: 1.05rem;
+  color: var(--muted);
+}
+
+.gk-play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 12px;
+  padding-left: 6px;
+  color: #ffffff;
+  background: var(--accent);
+  border: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 10px var(--accent-soft), 0 12px 30px rgb(15 107 92 / 30%);
+  cursor: pointer;
+}
+
+.gk-play:disabled {
+  opacity: 0.5;
+}
+
+.gk-play.is-playing {
+  padding-left: 0;
+}
+
+.gk-bars {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 40px;
+}
+
+.gk-bars span {
+  width: 6px;
+  height: 100%;
+  background: #ffffff;
+  border-radius: 3px;
+  animation: bars 0.9s ease-in-out infinite;
+}
+
+.gk-bars span:nth-child(2) { animation-delay: 0.15s; }
+.gk-bars span:nth-child(3) { animation-delay: 0.3s; }
+.gk-bars span:nth-child(4) { animation-delay: 0.45s; }
+
+@keyframes bars {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gk-bars span { animation: none; }
+}
+
+.gk-hint {
+  margin: 0 0 20px;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+/* Important info: allergies and conditions in her language */
+.info-card {
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--danger);
+  border-radius: var(--radius-lg);
+}
+
+.info-card .eyebrow {
+  margin-bottom: 4px;
+}
+
+.info-allergy,
+.info-conditions {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+}
+
+.info-allergy {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--danger);
+}
+
+.info-allergy .icon {
+  margin-top: 2px;
+}
+
+.info-allergy span {
+  color: var(--text);
+}
+
+.info-allergy strong {
+  color: var(--danger);
+}
+
+/* Supplies card */
+.sup-card {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sup-card.has-low {
+  background: var(--warn-soft);
+  border: 1.5px solid #f3c58f;
+}
+
+.sup-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 50%;
+}
+
+.has-low .sup-card-icon {
+  color: var(--warn);
+  background: #fdebd3;
+}

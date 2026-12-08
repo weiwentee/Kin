@@ -4,6 +4,7 @@ import { doseState } from '../lib/doses'
 import { useLang } from '../lib/lang'
 import { formatAmount, unitLabel } from '../lib/slots'
 import { canSpeak, doseSentence, speak } from '../lib/speak'
+import Icon from './Icon'
 import './DoseCard.css'
 
 const OPENS_BEFORE_MS = 2 * 60 * 60 * 1000 // buttons appear 2 hours before its time
@@ -26,6 +27,7 @@ export default function DoseCard({ item, log, slot, onMark }) {
   const slotMs = new Date(slot).getTime()
   const open = ANYTIME || Date.now() >= slotMs - OPENS_BEFORE_MS
   const state = doseState(log, slot)
+  const note = lang === 'en' ? item.note_en : item.note_id
 
   async function mark(status, photo) {
     setBusy(true)
@@ -51,59 +53,61 @@ export default function DoseCard({ item, log, slot, onMark }) {
   }
 
   return (
-    <li className={`card dose dose-${state}`}>
-      <div className="dose-head">
-        <strong>{item.time_of_day.slice(0, 5)}</strong>
-        {canSpeak && (
-          <button className="link" aria-label={t('Bacakan', 'Read aloud')} onClick={() => speak(doseSentence(item, lang), lang)}>
-            🔊
-          </button>
-        )}
-        <StatusBadge state={state} log={log} t={t} />
-      </div>
-
-      <div className="dose-name">
-        {item.medicines.name} {item.medicines.strength}
-      </div>
-      <div className="muted">
-        {formatAmount(item.dose_amount)} {unitLabel(item.dose_unit, lang)}
-        {(lang === 'en' ? item.note_en : item.note_id) ? ` · ${lang === 'en' ? item.note_en : item.note_id}` : ''}
+    <li className={`dose dose-${state}`}>
+      <div className="dose-main">
+        <StatusDot state={state} />
+        <div className="dose-body">
+          <div className="dose-name">
+            {item.medicines.name} <span className="dose-strength">{item.medicines.strength}</span>
+          </div>
+          <div className="dose-sub">
+            {formatAmount(item.dose_amount)} {unitLabel(item.dose_unit, lang)}
+            {note ? ` · ${note}` : ''}
+          </div>
+          <StatusLine state={state} log={log} t={t} />
+        </div>
+        <div className="dose-side">
+          <span className="dose-time">{item.time_of_day.slice(0, 5).replace(':', lang === 'en' ? ':' : '.')}</span>
+          {canSpeak && (
+            <button className="icon-btn" aria-label={t('Bacakan', 'Read aloud')} onClick={() => speak(doseSentence(item, lang), lang)}>
+              <Icon name="speaker" size={20} />
+            </button>
+          )}
+        </div>
       </div>
 
       {error && <p className="error" role="alert">{error}</p>}
 
       {!log && !open && (
-        <p className="dose-wait">{t('Bisa ditandai mulai', 'Can be ticked from')} {clock(slotMs - OPENS_BEFORE_MS)}</p>
+        <p className="dose-wait">
+          <Icon name="clock" size={16} />
+          {t('Bisa ditandai mulai', 'Can be ticked from')} {clock(slotMs - OPENS_BEFORE_MS)}
+        </p>
       )}
 
       {!log && open && (
         <div className="dose-actions">
-          <button className="btn" disabled={busy} onClick={() => mark('taken')}>
-            {busy ? t('Menyimpan…', 'Saving…') : t('Sudah diminum', 'Taken')}
-          </button>
           <button className="btn btn-secondary" disabled={busy} onClick={() => photoInput.current?.click()}>
-            📷 {t('Foto', 'Photo')}
+            <Icon name="camera" size={20} />
+            {t('Foto', 'Photo')}
           </button>
-          <input
-            ref={photoInput}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            hidden
-            onChange={onPhotoPicked}
-          />
-          <button className="link" disabled={busy} onClick={() => mark('missed')}>
+          <button className="btn" disabled={busy} onClick={() => mark('taken')}>
+            {busy ? t('Menyimpan…', 'Saving…') : (
+              <>
+                <Icon name="check" size={20} stroke={2.6} />
+                {t('Sudah diminum', 'Taken')}
+              </>
+            )}
+          </button>
+          <input ref={photoInput} type="file" accept="image/*" capture="environment" hidden onChange={onPhotoPicked} />
+          <button className="link dose-not" disabled={busy} onClick={() => mark('missed')}>
             {t('Tidak diminum', 'Not taken')}
           </button>
         </div>
       )}
 
       {log && (
-        <button
-          className="link"
-          disabled={busy}
-          onClick={() => mark(log.status === 'taken' ? 'missed' : 'taken')}
-        >
+        <button className="link dose-undo" disabled={busy} onClick={() => mark(log.status === 'taken' ? 'missed' : 'taken')}>
           {log.status === 'taken'
             ? t('Salah? Tandai tidak diminum', 'Wrong? Mark as not taken')
             : t('Salah? Tandai sudah diminum', 'Wrong? Mark as taken')}
@@ -113,9 +117,22 @@ export default function DoseCard({ item, log, slot, onMark }) {
   )
 }
 
-function StatusBadge({ state, log, t }) {
-  if (state === 'taken') return <span className="badge badge-ok">✓ {t('Sudah diminum', 'Taken')} {clock(log.logged_at)}{log.photo_path ? ' · 📷' : ''}</span>
-  if (state === 'missed') return <span className="badge badge-bad">✗ {t('Tidak diminum', 'Not taken')}</span>
-  if (state === 'late') return <span className="badge badge-warn">{t('Terlambat', 'Late')}</span>
-  return <span className="badge">{t('Belum', 'Not yet')}</span>
+function StatusDot({ state }) {
+  if (state === 'taken') return <span className="dot dot-ok"><Icon name="check" size={20} stroke={3} /></span>
+  if (state === 'missed') return <span className="dot dot-bad"><Icon name="x" size={18} stroke={3} /></span>
+  if (state === 'late') return <span className="dot dot-warn"><Icon name="alert" size={18} stroke={2.4} /></span>
+  return <span className="dot dot-due" />
+}
+
+function StatusLine({ state, log, t }) {
+  if (state === 'taken')
+    return (
+      <div className="dose-status ok">
+        {t('Sudah diminum', 'Taken')} {clock(log.logged_at)}
+        {log.photo_path ? ` · ${t('ada foto', 'with photo')}` : ''}
+      </div>
+    )
+  if (state === 'missed') return <div className="dose-status bad">{t('Tidak diminum', 'Not taken')}</div>
+  if (state === 'late') return <div className="dose-status warn">{t('Terlambat, belum ditandai', 'Late, not ticked yet')}</div>
+  return null
 }

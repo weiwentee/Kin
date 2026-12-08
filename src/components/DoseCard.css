@@ -3,61 +3,113 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  border-left-width: 5px;
+  padding: 14px 14px 14px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
 }
 
-.dose-taken  { border-left-color: var(--accent); }
-.dose-missed { border-left-color: var(--danger); }
-.dose-late   { border-left-color: #b54708; }
+.dose-late {
+  border: 2px solid var(--warn);
+  background: var(--warn-soft);
+}
 
-.dose-head {
+.dose-taken,
+.dose-missed {
+  background: rgb(255 255 255 / 70%);
+}
+
+.dose-main {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.dose .dot {
+  width: 40px;
+  height: 40px;
+}
+
+.dose-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 
 .dose-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.dose-strength {
   font-weight: 600;
+  color: var(--muted);
+}
+
+.dose-sub {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.dose-status {
+  margin-top: 2px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.dose-status.ok   { color: var(--accent); }
+.dose-status.bad  { color: var(--danger); }
+.dose-status.warn { color: var(--warn); }
+
+.dose-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: -4px -6px 0 0;
+}
+
+.dose-time {
+  padding: 4px 6px 0 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .dose-actions {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 0.8fr 1.2fr;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
-.dose-actions .link {
+.dose-actions .btn {
+  min-height: 52px;
+  padding: 10px 12px;
+}
+
+.dose-not {
   grid-column: 1 / -1;
-  padding: 8px 0 0;
-  text-align: left;
+  justify-self: center;
+  min-height: 40px;
+  padding: 4px 0 0;
+  color: var(--muted);
 }
 
-/* "Salah? Tandai…" link: left-aligned like "Tidak diminum" */
-.dose > .link {
+.dose-undo {
   align-self: flex-start;
-  padding: 8px 0 0;
-  text-align: left;
-}
-
-.dose-wait {
-  margin: 8px 0 0;
+  min-height: 36px;
+  padding: 4px 0 0 52px;
   font-size: 0.9rem;
   color: var(--muted);
 }
 
-.badge {
-  padding: 2px 10px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  white-space: nowrap;
+.dose-wait {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0 52px;
+  font-size: 0.9rem;
   color: var(--muted);
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 999px;
 }
-
-.badge-ok   { color: var(--accent); border-color: var(--accent); }
-.badge-bad  { color: var(--danger); border-color: var(--danger); }
-.badge-warn { color: #b54708; border-color: #b54708; }
