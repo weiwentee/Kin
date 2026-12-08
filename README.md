@@ -1,1 +1,88 @@
 # Kin
+
+Kin keeps the family, the domestic helper and the doctor on the same page about one senior's care, across languages. Built for HackRift 2026.
+
+**Live demo:** https://kin-ashen.vercel.app (synthetic data only)
+
+## The loop
+
+1. **Set up (family, English):** photograph a medicine label. Kin drafts the medicine, dose and times; the family ticks every line before anything is saved.
+2. **Daily care (helper, Bahasa Indonesia):** the helper sees today's list in her language, confirms each dose with a tap or a photo, and leaves voice notes in Bahasa Indonesia. The family reads them in English, with her original words underneath.
+3. **Visit prep (family):** a one-page summary of the week plus questions for the doctor. Every line has chips that open the note, dose log or label it came from.
+
+"Did she take it?" is answered from the dose log by plain code, not AI.
+
+## AI services used
+
+All AI runs on the server (`api/`, Vercel functions) through **Google Gemini** (Flash, with a lighter Flash-Lite fallback). The key never reaches the browser.
+
+| Function | What it does | Safety design |
+|---|---|---|
+| `POST /api/extract-label` | Label photo → medicine, strength, dose, meal/time slots | Copies the label only; unreadable fields stay empty and are flagged; never picks clock times; the family confirms every line |
+| `POST /api/translate` | Indonesian voice note → transcript + English; English instructions → Indonesian | Faithful translation only; unclear words become `[unclear]`; original always shown beside the translation |
+| `POST /api/summarise` | A week of medicines, doses and notes → summary lines and doctor questions | Every line must cite real record IDs; code drops any line that doesn't and reports how many it dropped; no diagnosis or dose advice |
+
+Prompts live in the `api/` files. Kin organises, translates and prepares questions. It never diagnoses, changes doses or confirms a pill is right.
+
+## Tech
+
+React 19 + Vite (mobile web app) · Supabase (Postgres with row-level security, private storage, realtime, login) · Vercel (hosting + AI functions) · Gemini.
+
+## Run it locally
+
+You need **Node.js 22 or newer** and Git.
+
+```bash
+git clone https://github.com/weiwentee/kin.git
+cd kin
+npm ci
+```
+
+Create `.env.local` next to `package.json` (it is git-ignored):
+
+```
+VITE_SUPABASE_URL=https://xxxx.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+AI_API_KEY=your-gemini-key
+```
+
+Only `VITE_` variables reach the browser. Never prefix the Gemini key with `VITE_`.
+
+```bash
+npm run dev          # app only: http://localhost:5173 (no AI functions)
+npx vercel dev       # app + AI functions: http://localhost:3000
+```
+
+On Windows PowerShell, if `npm` is blocked, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
+Testing tips: add `?anytime` to the helper page (`/helper?anytime`) to tick doses at any hour in development. Voice recording needs `https` or `localhost`, so test it on a phone with a Vercel preview link. AI test pages: `/dev/label-test.html`, `/dev/translate-test.html`, `/dev/summary-test.html`.
+
+## Database (new Supabase project only)
+
+In Supabase > SQL Editor, run in order:
+
+1. `supabase/migrations/001_schema.sql` (tables, row-level security, private buckets)
+2. `supabase/migrations/002_storage_limits.sql`
+3. `supabase/migrations/003_realtime.sql`
+4. `supabase/migrations/004_realtime_notes.sql`
+
+Then create `family.demo@example.com` and `helper.demo@example.com` under Authentication > Users (tick Auto Confirm) and run `supabase/seed/seed_demo.sql` for the synthetic demo week.
+
+## Privacy and data
+
+- **Synthetic data only.** "Ah Ma" and "Siti" are made up. No real records, labels or names.
+- Row-level security: each account sees only its own senior's care circle. Storage buckets are private; files open through 5-minute links.
+- Photos are redrawn before upload, which strips hidden location data.
+- Kin keeps only what the family needs this week (no ID numbers, batch numbers or full history).
+- Health records (HealthHub) are shown only as a labelled concept. Kin does not connect to them.
+
+## Project layout
+
+```
+api/          AI functions (Gemini), prompts included
+src/pages/    Screens: Login, FamilyHome, Setup, Visit, HelperHome, HelperNote
+src/components/  TopBar, DoseCard, AskKin, Guards
+src/lib/      Supabase client, auth, dates, dose logic, AI calls, language switch
+supabase/     Database migrations and synthetic seed data
+public/dev/   Developer test pages for the AI functions
+```

@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { clock } from '../lib/time'
 import { doseState } from '../lib/doses'
+import { useLang } from '../lib/lang'
+import { formatAmount, unitLabel } from '../lib/slots'
 import './DoseCard.css'
 
 const OPENS_BEFORE_MS = 2 * 60 * 60 * 1000 // buttons appear 2 hours before its time
@@ -18,6 +20,7 @@ export default function DoseCard({ item, log, slot, onMark }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const photoInput = useRef(null)
+  const { lang, t } = useLang()
 
   const slotMs = new Date(slot).getTime()
   const open = ANYTIME || Date.now() >= slotMs - OPENS_BEFORE_MS
@@ -32,8 +35,8 @@ export default function DoseCard({ item, log, slot, onMark }) {
       console.error(e)
       setError(
         e.message === 'unsupported-image'
-          ? 'Foto tidak bisa dibaca. Coba ambil foto lagi.' // Photo could not be read. Take it again.
-          : 'Gagal menyimpan. Coba lagi.', // Could not save. Try again.
+          ? t('Foto tidak bisa dibaca. Coba ambil foto lagi.', 'The photo could not be read. Take it again.')
+          : t('Gagal menyimpan. Coba lagi.', 'Could not save. Try again.'),
       )
     } finally {
       setBusy(false)
@@ -50,30 +53,30 @@ export default function DoseCard({ item, log, slot, onMark }) {
     <li className={`card dose dose-${state}`}>
       <div className="dose-head">
         <strong>{item.time_of_day.slice(0, 5)}</strong>
-        <StatusBadge state={state} log={log} />
+        <StatusBadge state={state} log={log} t={t} />
       </div>
 
       <div className="dose-name">
         {item.medicines.name} {item.medicines.strength}
       </div>
       <div className="muted">
-        {formatAmount(item.dose_amount)} {item.dose_unit === 'capsule' ? 'kapsul' : 'tablet'}
-        {item.note_id ? ` · ${item.note_id}` : ''}
+        {formatAmount(item.dose_amount)} {unitLabel(item.dose_unit, lang)}
+        {(lang === 'en' ? item.note_en : item.note_id) ? ` · ${lang === 'en' ? item.note_en : item.note_id}` : ''}
       </div>
 
       {error && <p className="error" role="alert">{error}</p>}
 
       {!log && !open && (
-        <p className="dose-wait">Bisa ditandai mulai {clock(slotMs - OPENS_BEFORE_MS)}</p>
+        <p className="dose-wait">{t('Bisa ditandai mulai', 'Can be ticked from')} {clock(slotMs - OPENS_BEFORE_MS)}</p>
       )}
 
       {!log && open && (
         <div className="dose-actions">
           <button className="btn" disabled={busy} onClick={() => mark('taken')}>
-            {busy ? 'Menyimpan…' : 'Sudah diminum'}
+            {busy ? t('Menyimpan…', 'Saving…') : t('Sudah diminum', 'Taken')}
           </button>
           <button className="btn btn-secondary" disabled={busy} onClick={() => photoInput.current?.click()}>
-            📷 Foto
+            📷 {t('Foto', 'Photo')}
           </button>
           <input
             ref={photoInput}
@@ -84,7 +87,7 @@ export default function DoseCard({ item, log, slot, onMark }) {
             onChange={onPhotoPicked}
           />
           <button className="link" disabled={busy} onClick={() => mark('missed')}>
-            Tidak diminum
+            {t('Tidak diminum', 'Not taken')}
           </button>
         </div>
       )}
@@ -95,24 +98,18 @@ export default function DoseCard({ item, log, slot, onMark }) {
           disabled={busy}
           onClick={() => mark(log.status === 'taken' ? 'missed' : 'taken')}
         >
-          {log.status === 'taken' ? 'Salah? Tandai tidak diminum' : 'Salah? Tandai sudah diminum'}
+          {log.status === 'taken'
+            ? t('Salah? Tandai tidak diminum', 'Wrong? Mark as not taken')
+            : t('Salah? Tandai sudah diminum', 'Wrong? Mark as taken')}
         </button>
       )}
     </li>
   )
 }
 
-function StatusBadge({ state, log }) {
-  if (state === 'taken') return <span className="badge badge-ok">✓ Sudah diminum {clock(log.logged_at)}{log.photo_path ? ' · 📷' : ''}</span>
-  if (state === 'missed') return <span className="badge badge-bad">✗ Tidak diminum</span>
-  if (state === 'late') return <span className="badge badge-warn">Terlambat</span>
-  return <span className="badge">Belum</span>
-}
-
-// 0.5 -> "½", 1 -> "1", 1.5 -> "1½"
-function formatAmount(n) {
-  const whole = Math.floor(n)
-  const half = n - whole === 0.5
-  if (half) return whole === 0 ? '½' : `${whole}½`
-  return String(n)
+function StatusBadge({ state, log, t }) {
+  if (state === 'taken') return <span className="badge badge-ok">✓ {t('Sudah diminum', 'Taken')} {clock(log.logged_at)}{log.photo_path ? ' · 📷' : ''}</span>
+  if (state === 'missed') return <span className="badge badge-bad">✗ {t('Tidak diminum', 'Not taken')}</span>
+  if (state === 'late') return <span className="badge badge-warn">{t('Terlambat', 'Late')}</span>
+  return <span className="badge">{t('Belum', 'Not yet')}</span>
 }
