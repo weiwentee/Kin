@@ -4,15 +4,16 @@ import TopBar from '../components/TopBar'
 import DoseCard from '../components/DoseCard'
 import UpcomingVisits from '../components/UpcomingVisits'
 import { useAuth } from '../lib/auth'
+import { useCareSettings, isRestDay } from '../lib/careSettings'
+import { canSpeak, doseSentence, speak } from '../lib/speak'
 import { useLang } from '../lib/lang'
-import { supabase } from '../lib/supabase'
 import { slotTime, todaySG } from '../lib/time'
-import { loadDay } from '../lib/doses'
-import { cleanPhoto } from '../lib/image'
+import { loadDay, markDose } from '../lib/doses'
 
 export default function HelperHome() {
   const { member } = useAuth()
-  const { t } = useLang()
+  const { lang, t } = useLang()
+  const [settings] = useCareSettings(member?.patient_id)
   const [items, setItems] = useState(null) // today's schedule
   const [logs, setLogs] = useState({}) // schedule_item_id -> today's dose_log
   const [error, setError] = useState('')
@@ -33,39 +34,18 @@ export default function HelperHome() {
     load()
   }, [load])
 
-  // Save "taken" or "missed" for one dose, with an optional photo.
-  async function markDose(item, status, photo) {
-    let photo_path = logs[item.id]?.photo_path ?? null
-
-    if (photo) {
-      const jpeg = await cleanPhoto(photo) // strips location data, shrinks it
-      // Path must start with the patient id: the storage security rules check it.
-      const path = `${member.patient_id}/${today}/${item.id}-${Date.now()}.jpg`
-      const { error } = await supabase.storage
-        .from('dose-photos')
-        .upload(path, jpeg, { contentType: 'image/jpeg' })
-      if (error) throw error
-      photo_path = path
-    }
-
-    const { data, error } = await supabase
-      .from('dose_logs')
-      .upsert(
-        {
-          patient_id: member.patient_id,
-          schedule_item_id: item.id,
-          scheduled_for: slotTime(today, item.time_of_day),
-          status,
-          photo_path,
-          logged_at: new Date().toISOString(),
-        },
-        { onConflict: 'schedule_item_id,scheduled_for' },
-      )
-      .select('id, schedule_item_id, status, photo_path, logged_at, logged_by')
-      .single()
-
-    if (error) throw error
+  async function onMark(item, status, photo) {
+    const data = await markDose(member.patient_id, today, item, status, photo, logs[item.id])
     setLogs((prev) => ({ ...prev, [item.id]: data }))
+  }
+
+  // Read every dose that isn't ticked yet, one after another
+  function readAll() {
+    const left = (items ?? []).filter((i) => !logs[i.id])
+    const text = left.length
+      ? left.map((i) => doseSentence(i, lang)).join('. ')
+      : t('Semua obat hari ini sudah diminum.', 'All of today’s medicines are taken.')
+    speak(text, lang)
   }
 
   const done = items ? items.filter((i) => logs[i.id]?.status === 'taken').length : 0
@@ -78,6 +58,18 @@ export default function HelperHome() {
         {member?.patients?.display_name ?? 'Nenek'}
         {items ? ` · ${done} ${t('dari', 'of')} ${items.length} ${t('sudah diminum', 'taken')}` : ''}
       </p>
+
+      {isRestDay(settings, today) && (
+        <div className="headline headline-ok">
+          🌴 {t('Hari ini hari libur Anda. Keluarga yang memberi obat.', 'Today is your rest day. The family is giving the medicines.')}
+        </div>
+      )}
+
+      {canSpeak && items?.length > 0 && (
+        <button className="btn btn-secondary" onClick={readAll}>
+          🔊 {t('Bacakan obat yang belum diminum', 'Read out the medicines still to take')}
+        </button>
+      )}
 
       <UpcomingVisits patientId={member?.patient_id} />
 
@@ -92,7 +84,7 @@ export default function HelperHome() {
               item={item}
               log={logs[item.id]}
               slot={slotTime(today, item.time_of_day)}
-              onMark={(status, photo) => markDose(item, status, photo)}
+              onMark={(status, photo) => onMark(item, status, photo)}
             />
           ))}
         </ul>

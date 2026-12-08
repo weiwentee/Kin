@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import TopBar from '../components/TopBar'
 import AskKin from '../components/AskKin'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { addDays, clock, dayRange, shortDate, todaySG } from '../lib/time'
-import { doseState, loadDay, photoLink } from '../lib/doses'
+import { LATE_AFTER_MS, doseState, loadDay, markDose, photoLink } from '../lib/doses'
+import { useCareSettings, isRestDay } from '../lib/careSettings'
+import { canNotify, enableAlerts, notifyPermission, showAlert } from '../lib/notify'
 import './FamilyHome.css'
 
 export default function FamilyHome() {
@@ -20,6 +22,10 @@ export default function FamilyHome() {
   const [roles, setRoles] = useState({}) // user_id -> 'family' | 'helper'
   const [error, setError] = useState('')
   const [, setTick] = useState(0) // re-render every minute so "late" stays current
+  const [settings] = useCareSettings(pid)
+  const restDay = isRestDay(settings, today)
+  const [alerts, setAlerts] = useState(notifyPermission)
+  const alerted = useRef(new Set()) // doses already alerted about while this page is open
 
   const load = useCallback(async () => {
     if (!pid) return
@@ -73,6 +79,39 @@ export default function FamilyHome() {
     }
   }, [pid, load])
 
+  // Missed-dose nudge: once a dose is 60 minutes late and still not ticked, alert the phone.
+  // Only for doses that went late in the last 2 hours, so opening the app doesn't fire old alerts.
+  useEffect(() => {
+    if (!day || alerts !== 'granted') return
+    const now = Date.now()
+    for (const item of day.items) {
+      if (doseState(day.logs[item.id], item.slot, now) !== 'late') continue
+      if (now - new Date(item.slot).getTime() > LATE_AFTER_MS + 2 * 60 * 60 * 1000) continue
+      const key = `${item.id}-${item.slot}`
+      if (alerted.current.has(key)) continue
+      alerted.current.add(key)
+      showAlert(
+        `${name}: dose not ticked`,
+        `${item.time_of_day.slice(0, 5)} ${item.medicines.name} ${item.medicines.strength ?? ''} isn’t ticked yet. Check with ${restDay ? 'whoever is with her' : 'the helper'}.`,
+        key,
+      )
+    }
+  })
+
+  async function turnOnAlerts() {
+    setAlerts(await enableAlerts())
+  }
+
+  // Family ticking a dose on the helper's rest day
+  async function familyMark(item, status) {
+    try {
+      const data = await markDose(pid, today, item, status, null, day.logs[item.id])
+      setDay((d) => ({ ...d, logs: { ...d.logs, [item.id]: data } }))
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
   return (
     <main className="screen">
       <TopBar />
@@ -83,7 +122,15 @@ export default function FamilyHome() {
       {!day && !error && <p className="muted">Loading…</p>}
 
       {day && week && <AskKin day={day} week={week} roles={roles} />}
-      {day && <Today day={day} roles={roles} />}
+      {canNotify && alerts === 'default' && (
+        <button className="btn btn-secondary" onClick={turnOnAlerts}>🔔 Alert me if a dose isn’t ticked within 60 minutes</button>
+      )}
+      {alerts === 'denied' && <p className="hint">Alerts are blocked for Kin. Turn them on in your browser’s site settings.</p>}
+
+      {restDay && (
+        <div className="headline headline-warn">🌴 Helper’s rest day: the family gives today’s doses. Tick each one below.</div>
+      )}
+      {day && <Today day={day} roles={roles} restDay={restDay} onMark={familyMark} />}
       {week && <Week logs={week} />}
       {notes && <Notes notes={notes} />}
 
@@ -91,6 +138,7 @@ export default function FamilyHome() {
         <Link to="/setup" className="btn">Add a medicine</Link>
         <Link to="/medicines" className="btn btn-secondary">Medicines: change or stop</Link>
         <Link to="/calendar" className="btn btn-secondary">Visits calendar</Link>
+        <Link to="/privacy" className="btn btn-secondary">Care &amp; privacy</Link>
         <Link to="/visit" className="btn btn-secondary">Prepare for doctor visit</Link>
       </div>
     </main>
@@ -99,7 +147,7 @@ export default function FamilyHome() {
 
 // ---------------- Today ----------------
 
-function Today({ day, roles }) {
+function Today({ day, roles, restDay, onMark }) {
   const rows = day.items.map((item) => ({ item, log: day.logs[item.id], state: doseState(day.logs[item.id], item.slot) }))
   const count = (s) => rows.filter((r) => r.state === s).length
   const late = rows.filter((r) => r.state === 'late')
@@ -124,6 +172,12 @@ function Today({ day, roles }) {
               <StateLabel state={state} log={log} roles={roles} />
             </div>
             {log?.photo_path && <PhotoButton path={log.photo_path} />}
+            {restDay && !log && Date.now() >= new Date(item.slot).getTime() - 2 * 60 * 60 * 1000 && (
+              <div className="dose-actions">
+                <button className="btn" onClick={() => onMark(item, 'taken')}>Given</button>
+                <button className="link" onClick={() => onMark(item, 'missed')}>Not taken</button>
+              </div>
+            )}
           </li>
         ))}
       </ul>

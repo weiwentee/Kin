@@ -3,6 +3,7 @@ import { clock } from '../lib/time'
 import { doseState } from '../lib/doses'
 import { useLang } from '../lib/lang'
 import { formatAmount, unitLabel } from '../lib/slots'
+import { canSpeak, doseSentence, speak } from '../lib/speak'
 import './DoseCard.css'
 
 const OPENS_BEFORE_MS = 2 * 60 * 60 * 1000 // buttons appear 2 hours before its time
@@ -53,6 +54,11 @@ export default function DoseCard({ item, log, slot, onMark }) {
     <li className={`card dose dose-${state}`}>
       <div className="dose-head">
         <strong>{item.time_of_day.slice(0, 5)}</strong>
+        {canSpeak && (
+          <button className="link" aria-label={t('Bacakan', 'Read aloud')} onClick={() => speak(doseSentence(item, lang), lang)}>
+            🔊
+          </button>
+        )}
         <StatusBadge state={state} log={log} t={t} />
       </div>
 

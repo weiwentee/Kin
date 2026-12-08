@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { callApi } from '../lib/api'
 import { photoLink } from '../lib/doses'
+import { logAccess, patientFromPath } from '../lib/audit'
 import { addDays, clock, dayRange, shortDate, todaySG } from '../lib/time'
 import { formatAmount, hhmm, unitLabel } from '../lib/slots'
 import './Visit.css'
@@ -59,6 +60,7 @@ export default function Visit() {
       setError('')
       try {
         const r = await callApi('summarise', payload)
+        logAccess(pid, 'make_summary')
         const value = { ...r, made_at: new Date().toISOString() }
         setSummary(value)
         writeCache(pid, value)
@@ -333,8 +335,9 @@ function PrivateMedia({ bucket, path, kind, label }) {
 
   async function show() {
     const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 300)
-    if (error) setFailed(true)
-    else setUrl(data.signedUrl)
+    if (error) return setFailed(true)
+    setUrl(data.signedUrl)
+    logAccess(patientFromPath(path), kind === 'audio' ? 'play_voice' : 'view_label', path)
   }
 
   if (url && kind === 'audio') return <audio className="src-audio" controls autoPlay src={url} />
