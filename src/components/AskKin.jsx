@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { doseState } from '../lib/doses'
 import { clock, shortDate } from '../lib/time'
 import { hhmm } from '../lib/slots'
+import Icon from './Icon'
 
 // "Did she take it?": answered by plain code from the dose log, never by AI,
 // so the answer is always exactly what was ticked.
@@ -33,7 +34,10 @@ export default function AskKin({ day, week, roles }) {
 
   return (
     <section className="section ask">
-      <h2>Ask Kin</h2>
+      <div className="section-head">
+        <h2>Did she take it?</h2>
+        <span className="eyebrow" style={{ margin: 0 }}>Ask Kin</span>
+      </div>
       <div className="ask-chips" role="group" aria-label="Questions">
         {QUESTIONS.map((q) => (
           <button key={q.id} className="chip" aria-pressed={asked === q.id} onClick={() => setAsked(q.id)}>
@@ -48,7 +52,9 @@ export default function AskKin({ day, week, roles }) {
             {answer.details.map((d) => <li key={d}>{d}</li>)}
           </ul>
         )}
-        <span className="ask-source">From the dose log · no AI</span>
+        <span className="ask-source">
+          <Icon name="clipboard" size={14} /> Straight from the dose log, no AI
+        </span>
       </div>
     </section>
   )

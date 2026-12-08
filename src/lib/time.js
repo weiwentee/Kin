@@ -55,3 +55,15 @@ export function shortDate(timestamp) {
     month: 'short',
   }).format(new Date(timestamp))
 }
+
+// "Tuesday, 8 December" from "YYYY-MM-DD" (Singapore time)
+export function longDate(date, locale = 'en-GB') {
+  return new Intl.DateTimeFormat(locale, { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(
+    new Date(`${date}T12:00:00+08:00`),
+  )
+}
+
+// Whole days from `from` to `to` (both "YYYY-MM-DD"): 0 = same day, 1 = tomorrow
+export function daysBetween(from, to) {
+  return Math.round((new Date(`${to}T12:00:00Z`) - new Date(`${from}T12:00:00Z`)) / 86_400_000)
+}

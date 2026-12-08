@@ -12,6 +12,10 @@ Kin keeps the family, the domestic helper and the doctor on the same page about 
 
 "Did she take it?" is answered from the dose log by plain code, not AI.
 
+**Also in the app:**
+- **Visits calendar:** the family says or types a visit ("physio coming to the house next Tuesday at 3pm"); Kin fills in the details to check. A month view shows visits and the helper's rest days. The helper sees upcoming visits in Bahasa Indonesia and can have them read aloud.
+- **Voices for Ah Ma:** a grandchild records a short hello. When the helper ticks the last dose of the morning (or midday, afternoon, night), one message plays on her phone for Ah Ma. They take turns, and the family sees when each was last played.
+
 The family can change, stop or restart a medicine on the Medicines screen. A change saves a new version and stops the old one, and helper notes can't be edited, so the history behind every summary line stays intact.
 
 ## AI services used
@@ -22,6 +26,7 @@ All AI runs on the server (`api/`, Vercel functions) through **Google Gemini** (
 |---|---|---|
 | `POST /api/extract-label` | Label photo → medicine, strength, dose, meal/time slots | Copies the label only; unreadable fields stay empty and are flagged; never picks clock times; the family confirms every line |
 | `POST /api/translate` | Indonesian voice note → transcript + English; English instructions → Indonesian | Faithful translation only; unclear words become `[unclear]`; original always shown beside the translation |
+| `POST /api/parse-appointment` | A visit typed or spoken by the family → who, date, time, place, plus the Indonesian wording for the helper | Fills only what was said; the year is worked out by code; unclear fields are flagged; the family ticks "I've checked" before saving |
 | `POST /api/summarise` | A week of medicines, doses and notes → summary lines and doctor questions | Every line must cite real record IDs; code drops any line that doesn't and reports how many it dropped; no diagnosis or dose advice |
 
 Prompts live in the `api/` files. Kin organises, translates and prepares questions. It never diagnoses, changes doses or confirms a pill is right.
@@ -68,6 +73,9 @@ In Supabase > SQL Editor, run in order:
 3. `supabase/migrations/003_realtime.sql`
 4. `supabase/migrations/004_realtime_notes.sql`
 5. `supabase/migrations/005_medicine_stopped_at.sql`
+6. `supabase/migrations/006_appointments.sql` (visits calendar)
+7. `supabase/migrations/007_privacy_and_rest_day.sql` (keep-for setting, access log, helper's rest day)
+8. `supabase/migrations/008_family_voice.sql` (grandkid voice messages: tables and a private `family-voice` bucket)
 
 Then create `family.demo@example.com` and `helper.demo@example.com` under Authentication > Users (tick Auto Confirm) and run `supabase/seed/seed_demo.sql` for the synthetic demo week.
 
@@ -83,9 +91,9 @@ Then create `family.demo@example.com` and `helper.demo@example.com` under Authen
 
 ```
 api/          AI functions (Gemini), prompts included
-src/pages/    Screens: Login, FamilyHome, Setup, Medicines, Visit, HelperHome, HelperNote
-src/components/  TopBar, DoseCard, AskKin, Guards
-src/lib/      Supabase client, auth, dates, dose logic, AI calls, language switch
+src/pages/    Screens: Login, FamilyHome, Setup, Medicines, Calendar, Messages, Visit, Privacy, HelperHome, HelperNote
+src/components/  TopBar (back button), TabBar, Icon, DoseCard, AskKin, GrandkidSheet, UpcomingVisits, Guards
+src/lib/      Supabase client, auth, dates, dose logic, AI calls, language switch, voice recorder, grandkid messages
 supabase/     Database migrations and synthetic seed data
 public/dev/   Developer test pages for the AI functions
 ```

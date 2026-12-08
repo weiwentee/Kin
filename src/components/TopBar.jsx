@@ -1,21 +1,38 @@
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useLang } from '../lib/lang'
+import Icon from './Icon'
 
-// Header with an optional back link and a sign-out button.
-// The helper also gets an ID / EN switch, so judges and family can read her screens.
-export default function TopBar({ back }) {
+// Back goes one step back in the app (Medicines -> Add a medicine -> Back = Medicines).
+// If the page was opened directly (a link, a refresh), there is no step to go back to,
+// so it goes to `fallback`, the page above it.
+// React Router keeps its own position in history.state.idx: 0 means "first page of this visit".
+// eslint-disable-next-line react-refresh/only-export-components
+export function useBack(fallback) {
+  const navigate = useNavigate()
+  return () => {
+    const idx = window.history.state?.idx ?? 0
+    if (idx > 0) navigate(-1)
+    else navigate(fallback, { replace: true })
+  }
+}
+
+// Header. Inner pages: a back button (and an optional onBack to step back inside the page first).
+// Home pages: the Kin name, plus sign out. The helper also gets the ID / EN switch.
+export default function TopBar({ back, onBack }) {
   const { member, signOut } = useAuth()
   const { lang, setLang, t } = useLang()
+  const goBack = useBack(back ?? '/')
   const isHelper = member?.role === 'helper'
   const say = (id, en) => (isHelper ? t(id, en) : en)
 
   return (
     <header className="topbar">
       {back ? (
-        <Link to={back} className="link">
-          ← {say('Kembali', 'Back')}
-        </Link>
+        <button className="back-btn" onClick={() => (onBack ? onBack() || goBack() : goBack())}>
+          <Icon name="back" size={20} stroke={2.4} />
+          {say('Kembali', 'Back')}
+        </button>
       ) : (
         <span className="brand">Kin</span>
       )}
@@ -26,9 +43,11 @@ export default function TopBar({ back }) {
             <button aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
           </div>
         )}
-        <button className="link" onClick={signOut}>
-          {say('Keluar', 'Sign out')}
-        </button>
+        {!back && (
+          <button className="icon-btn" onClick={signOut} aria-label={say('Keluar', 'Sign out')} title={say('Keluar', 'Sign out')}>
+            <Icon name="logout" size={20} />
+          </button>
+        )}
       </div>
     </header>
   )

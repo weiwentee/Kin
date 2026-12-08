@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import Icon from '../components/Icon'
 
 export default function Login() {
   const { session, signIn } = useAuth()
@@ -26,9 +27,12 @@ export default function Login() {
   }
 
   return (
-    <main className="screen">
-      <h1>Kin</h1>
-      <p className="muted">Ah Ma's care, in one place.</p>
+    <main className="screen login">
+      <div className="login-mark" aria-hidden="true">
+        <Icon name="heart" size={34} stroke={2.2} />
+      </div>
+      <h1 className="login-title">Kin</h1>
+      <p className="login-sub">One senior’s care, shared by the family, the helper and the doctor, in their own languages.</p>
 
       <form className="stack" onSubmit={handleSubmit}>
         <label className="field">
@@ -59,6 +63,7 @@ export default function Login() {
           {busy ? 'Signing in…' : 'Sign in / Masuk'}
         </button>
       </form>
+      <p className="login-foot">Demo with made-up data only. / Data contoh saja.</p>
     </main>
   )
 }

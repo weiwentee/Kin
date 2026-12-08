@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import TopBar from '../components/TopBar'
+import TabBar from '../components/TabBar'
+import Icon from '../components/Icon'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { callApi } from '../lib/api'
@@ -148,19 +150,23 @@ export default function Visit() {
   const total = records ? Object.keys(records.byId).length : 0
 
   return (
-    <main className="screen visit">
-      <TopBar back="/family" />
-      <h1>Doctor visit</h1>
-      <p className="muted">
-        {name}’s last 7 days, {shortDate(`${addDays(today, -6)}T12:00:00+08:00`)} to {shortDate(`${today}T12:00:00+08:00`)}.
-        Tap a chip to see where a line came from.
-      </p>
+    <main className="screen visit has-tabs">
+      <TopBar back="/family" onBack={open ? () => (setOpen(null), true) : undefined} />
+      <header className="hero">
+        <h1>Doctor visit</h1>
+        <p className="hero-sub">
+          {name}’s last 7 days, {shortDate(`${addDays(today, -6)}T12:00:00+08:00`)} to {shortDate(`${today}T12:00:00+08:00`)}.
+          Tap a chip to see where a line came from.
+        </p>
+      </header>
 
       {error && <p className="error visit-error" role="alert">{error}</p>}
-      {!records && !error && <p className="muted">Loading the week…</p>}
+      {!records && !error && <div className="skeleton" />}
       {records && total === 0 && <p className="card">Nothing was recorded this week yet.</p>}
 
-      {busy && !summary && <p className="card" role="status">Kin is reading the week…</p>}
+      {busy && !summary && (
+        <p className="card working" role="status"><span className="spinner" aria-hidden="true" /> Kin is reading the week…</p>
+      )}
 
       {summary && (
         <>
@@ -192,6 +198,7 @@ export default function Visit() {
       </div>
 
       {open && <SourceSheet source={open} roles={records.roles} onClose={() => setOpen(null)} />}
+      <TabBar />
     </main>
   )
 }
@@ -210,7 +217,8 @@ function SummaryList({ items, records, onOpen, ordered }) {
             {sources.length > 0 && (
               <div className="chips">
                 {sources.map((s) => (
-                  <button key={s.rec.id} className="chip" onClick={() => onOpen(s)}>
+                  <button key={s.rec.id} className="chip src-chip" onClick={() => onOpen(s)}>
+                    <Icon name={s.type === 'note' ? 'mic' : s.type === 'dose' ? 'check' : 'pill'} size={15} stroke={2.4} />
                     {chipLabel(s)}
                   </button>
                 ))}
@@ -224,12 +232,12 @@ function SummaryList({ items, records, onOpen, ordered }) {
 }
 
 function chipLabel({ type, rec }) {
-  if (type === 'note') return `📝 Note ${shortDate(rec.created_at)}`
+  if (type === 'note') return `Note ${shortDate(rec.created_at)}`
   if (type === 'dose') {
     const med = rec.schedule_items?.medicines?.name ?? 'Dose'
-    return `💊 ${med} ${shortDate(rec.scheduled_for)} ${clock(rec.scheduled_for)}`
+    return `${med} ${shortDate(rec.scheduled_for)} ${clock(rec.scheduled_for)}`
   }
-  return `🏷️ ${rec.name} ${rec.strength ?? ''}`.trim()
+  return `${rec.name} ${rec.strength ?? ''}`.trim()
 }
 
 // ---------------- Source detail (bottom sheet) ----------------
@@ -309,7 +317,7 @@ function MedicineSource({ rec }) {
         family {shortDate(rec.confirmed_at ?? rec.created_at)}
       </p>
       {rec.instructions_en && <p className="src-text">{rec.instructions_en}</p>}
-      {rec.label_photo_path && <PrivateMedia bucket="label-photos" path={rec.label_photo_path} kind="image" label="🏷️ Show the label photo" />}
+      {rec.label_photo_path && <PrivateMedia bucket="label-photos" path={rec.label_photo_path} kind="image" label="Show the label photo" />}
     </>
   )
 }
@@ -323,7 +331,8 @@ function DosePhoto({ path }) {
       className="link"
       onClick={() => photoLink(path).then(setUrl, () => setFailed(true))}
     >
-      {failed ? 'Could not load photo' : '📷 View the dose photo'}
+      <Icon name="camera" size={18} />
+      {failed ? 'Could not load photo' : 'View the dose photo'}
     </button>
   )
 }

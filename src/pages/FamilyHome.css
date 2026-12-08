@@ -1,120 +1,385 @@
-.section {
-  margin-bottom: 28px;
+/* Family home: "Ah Ma today" */
+
+/* Doses today: count + progress bar */
+.progress {
+  display: flex !important;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
-.section h2 {
-  font-size: 1.1rem;
-  margin: 0 0 10px;
+.progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
-/* Big summary line at the top */
-.headline {
-  margin-bottom: 20px;
-  padding: 14px 16px;
+.progress-title {
+  font-weight: 700;
+}
+
+.progress-count {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.progress-of {
+  font-size: 1rem;
   font-weight: 600;
-  border-radius: var(--radius);
+  color: var(--muted);
 }
 
-.headline-ok   { color: var(--accent); background: #e7f4ee; }
-.headline-warn { color: #93370d; background: #fef0e6; }
-.headline-bad  { color: var(--danger); background: #fdecea; }
+.progress-sub {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
 
-.fam-row {
+/* Late or missed dose: amber card from the canvas */
+.alert-card {
   display: flex;
   align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  color: var(--warn);
+  text-decoration: none;
+  background: var(--warn-soft);
+  border: 2px solid var(--warn);
+  border-radius: var(--radius-lg);
+}
+
+.alert-card.alert-bad {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+.alert-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.alert-text strong {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--warn-text);
+}
+
+.alert-bad .alert-text strong {
+  color: var(--danger);
+}
+
+/* Next visit row */
+.home-row {
+  display: flex !important;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+}
+
+.home-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.home-row-sub {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.chev {
+  color: var(--faint);
+}
+
+/* Latest note */
+.latest-note {
+  display: flex !important;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 28px;
+  padding: 14px 16px;
+}
+
+.latest-note .eyebrow {
+  margin: 0;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  font-size: 0.85rem;
+}
+
+.latest-quote {
+  font-size: 1.02rem;
+  line-height: 1.45;
+}
+
+/* Today's list as rows inside one card */
+.dose-rows {
+  margin: 0;
+  padding: 4px 16px;
+  list-style: none;
+}
+
+.dose-row {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.dose-row:last-child {
+  border-bottom: none;
+}
+
+.dose-row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dose-row-top {
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 
-.fam-dose {
-  border-left-width: 5px;
+.dose-row-name {
+  font-weight: 700;
 }
 
-.fam-taken  { border-left-color: var(--accent); }
-.fam-missed { border-left-color: var(--danger); }
-.fam-late   { border-left-color: #b54708; }
+.dose-row-time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
 
-.fam-dose .link {
-  padding: 8px 0 0;
+.dose-row-sub {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.dose-row-sub.ok   { color: var(--accent); }
+.dose-row-sub.bad  { color: var(--danger); }
+.dose-row-sub.warn { color: var(--warn); font-weight: 600; }
+
+.photo-link {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 4px 0 0;
+  font-size: 0.92rem;
 }
 
 .dose-photo {
   display: block;
   width: 100%;
   margin-top: 10px;
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
-.text-bad {
-  color: var(--danger);
+.rest-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.rest-actions .btn {
+  min-height: 46px;
+  padding: 8px 22px;
+}
+
+/* Past 6 days */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat + .stat {
+  border-left: 1px solid var(--border);
+}
+
+.stat-num {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
 .miss-list {
-  margin: 10px 0 0;
-  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  font-size: 0.92rem;
   color: var(--danger);
+  list-style: none;
+  border-top: 1px solid var(--border);
 }
 
+.miss-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Notes */
 .note-meta {
-  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
   font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.note-text {
+  font-size: 1.02rem;
 }
 
 /* The helper's own words, always shown under the translation */
 .note-original {
-  margin-top: 8px;
-  padding-top: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
   font-size: 0.9rem;
   color: var(--muted);
-  border-top: 1px dashed var(--border);
+  background: var(--bg);
+  border-radius: 10px;
 }
 
-/* Badges (same look as the helper's list) */
-.badge {
-  padding: 2px 10px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--muted);
-  background: #ffffff;
+.note-lang {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* More: 2 x 2 action tiles */
+.action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 108px;
+  padding: 14px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
 }
 
-.badge-ok   { color: var(--accent); border-color: var(--accent); }
-.badge-bad  { color: var(--danger); border-color: var(--danger); }
-.badge-warn { color: #b54708; border-color: #b54708; }
+a.action:hover,
+button.action:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow);
+}
+
+.action-static {
+  font-weight: 600;
+  color: var(--muted);
+  cursor: default;
+}
+
+.action-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 12px;
+}
+
+.action-amber {
+  color: #92400e;
+  background: #fef3c7;
+}
 
 /* Ask Kin: "Did she take it?" */
 .ask-chips {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 10px;
+  margin: 0 -20px 10px;
+  padding: 0 20px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.ask-chips .chip[aria-pressed='true'] {
-  color: var(--accent-text);
-  background: var(--accent);
+.ask-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.ask-chips .chip {
+  flex-shrink: 0;
 }
 
 .ask-answer {
-  border-left-width: 5px;
+  border-left: 5px solid var(--border-strong);
+}
+
+.ask-answer strong {
+  display: block;
+  font-size: 1.05rem;
+  line-height: 1.4;
 }
 
 .ask-answer ul {
-  margin: 8px 0 0;
-  padding-left: 18px;
-  font-size: 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 0.93rem;
+  list-style: none;
 }
 
 .ask-ok   { border-left-color: var(--accent); }
 .ask-bad  { border-left-color: var(--danger); }
-.ask-warn { border-left-color: #b54708; }
+.ask-warn { border-left-color: var(--warn); }
 
 .ask-source {
-  display: block;
-  margin-top: 8px;
-  font-size: 0.8rem;
-  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--faint);
 }
+
