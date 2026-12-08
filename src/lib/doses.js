@@ -57,6 +57,9 @@ export async function photoLink(path) {
 // Used by the helper, and by the family on the helper's rest day. logged_by records who.
 export async function markDose(patientId, date, item, status, photo, existingLog) {
   let photo_path = existingLog?.photo_path ?? null
+  // Whoever saves it now is recorded, so a correction shows "by family" or "by helper"
+  const { data: auth } = await supabase.auth.getSession()
+  const logged_by = auth.session?.user?.id
 
   if (photo) {
     const jpeg = await cleanPhoto(photo) // strips location data, shrinks it
@@ -76,6 +79,7 @@ export async function markDose(patientId, date, item, status, photo, existingLog
         scheduled_for: slotTime(date, item.time_of_day),
         status,
         photo_path,
+        logged_by,
         logged_at: new Date().toISOString(),
       },
       { onConflict: 'schedule_item_id,scheduled_for' },

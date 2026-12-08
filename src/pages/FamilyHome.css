@@ -383,3 +383,18 @@ button.action:hover {
   color: var(--faint);
 }
 
+
+/* Rest day: when buttons appear, and the correction link (PR #15) */
+.rest-wait {
+  margin-top: 4px;
+  font-size: 0.85rem;
+  color: var(--faint);
+}
+
+.rest-fix {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 4px 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}

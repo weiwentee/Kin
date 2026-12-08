@@ -298,6 +298,15 @@ function Today({ rows, roles, restDay, onMark }) {
                   <button className="link" onClick={() => onMark(item, 'missed')}>Not taken</button>
                 </div>
               )}
+              {/* From PR #15 (Jeremy): when tick buttons appear, and correcting a record on the rest day */}
+              {restDay && !log && Date.now() < new Date(item.slot).getTime() - 2 * 60 * 60 * 1000 && (
+                <span className="rest-wait">Tick buttons appear from {clock(new Date(item.slot).getTime() - 2 * 60 * 60 * 1000)}</span>
+              )}
+              {restDay && log && (
+                <button className="link rest-fix" onClick={() => onMark(item, log.status === 'taken' ? 'missed' : 'taken')}>
+                  {log.status === 'taken' ? 'Wrong? Mark as not taken' : 'Wrong? Mark as given'}
+                </button>
+              )}
             </div>
           </li>
         ))}

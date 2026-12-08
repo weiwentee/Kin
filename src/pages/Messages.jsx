@@ -55,7 +55,7 @@ export default function Messages() {
       setFrom('')
       load()
     } catch (e) {
-      setError(/family_messages|bucket/i.test(e.message) ? 'Messages aren’t set up yet: run migration 008_family_voice.sql in Supabase.' : `Could not save: ${e.message}`)
+      setError(/family_messages|bucket/i.test(e.message) ? 'Messages aren’t set up yet: run migration 009_family_voice.sql in Supabase.' : `Could not save: ${e.message}`)
     } finally {
       setBusy(false)
     }

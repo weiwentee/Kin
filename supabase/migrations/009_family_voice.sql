@@ -1,5 +1,5 @@
 -- Kin: grandkid voice messages that play for the senior after a round of medicines.
--- Run once in Supabase > SQL Editor, after 007.
+-- Run once in Supabase > SQL Editor, after 008.
 -- Same rules as the rest of Kin: everyone in the care circle can listen;
 -- only family can add, switch off or delete a message. Files stay private.
 

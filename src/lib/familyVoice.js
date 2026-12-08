@@ -1,6 +1,6 @@
 // Grandkid voice messages: short recordings from the family that play for the senior
 // after the helper ticks a round of medicines ("Morning pills done -> hear Jun Hao").
-// Needs supabase/migrations/008_family_voice.sql. Until it is run, these return empty
+// Needs supabase/migrations/009_family_voice.sql. Until it is run, these return empty
 // lists and the rest of Kin works as before.
 import { supabase } from './supabase'
 import { todaySG } from './time'

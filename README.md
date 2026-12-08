@@ -75,7 +75,8 @@ In Supabase > SQL Editor, run in order:
 5. `supabase/migrations/005_medicine_stopped_at.sql`
 6. `supabase/migrations/006_appointments.sql` (visits calendar)
 7. `supabase/migrations/007_privacy_and_rest_day.sql` (keep-for setting, access log, helper's rest day)
-8. `supabase/migrations/008_family_voice.sql` (grandkid voice messages: tables and a private `family-voice` bucket)
+8. `supabase/migrations/008_family_corrects_doses.sql` (family can correct a dose record, e.g. on the helper's rest day)
+9. `supabase/migrations/009_family_voice.sql` (grandkid voice messages: tables and a private `family-voice` bucket)
 
 Then create `family.demo@example.com` and `helper.demo@example.com` under Authentication > Users (tick Auto Confirm) and run `supabase/seed/seed_demo.sql` for the synthetic demo week.
 
