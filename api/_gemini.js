@@ -98,6 +98,7 @@ export function handle(fn) {
       return res.status(405).json({ error: "Use POST" });
     }
     try {
+      await requireMember(req);
       const result = await fn(req.body || {});
       return res.status(200).json(result);
     } catch (err) {
@@ -106,4 +107,27 @@ export function handle(fn) {
       return res.status(status).json({ error: err instanceof HttpError ? err.message : "Server error" });
     }
   };
+}
+
+// Only signed-in members of a care circle may use the AI (it costs quota and handles health data).
+async function requireMember(req) {
+  const url = process.env.VITE_SUPABASE_URL;
+  const anon = process.env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !anon) throw new HttpError(500, "Sign-in check is not set up on the server");
+
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  if (!token) throw new HttpError(401, "Please sign in again");
+
+  // Row-level security only returns care circles this user belongs to,
+  // so an empty list means they are not a member of any.
+  const res = await fetch(`${url}/rest/v1/care_members?select=patient_id&limit=1`, {
+    headers: { apikey: anon, Authorization: `Bearer ${token}` },
+  });
+  if (res.status === 401 || res.status === 403) throw new HttpError(401, "Please sign in again");
+  if (!res.ok) throw new HttpError(502, "Could not check sign-in");
+
+  const rows = await res.json();
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new HttpError(403, "Only members of a care circle can use this");
+  }
 }
