@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import TopBar from '../components/TopBar'
+import AskKin from '../components/AskKin'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { addDays, clock, dayRange, shortDate, todaySG } from '../lib/time'
@@ -62,6 +63,8 @@ export default function FamilyHome() {
     const channel = supabase
       .channel(`doses-${pid}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'dose_logs', filter: `patient_id=eq.${pid}` }, load)
+      // New helper notes too (needs supabase/migrations/004_realtime_notes.sql)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notes', filter: `patient_id=eq.${pid}` }, load)
       .subscribe()
     const timer = setInterval(() => setTick((t) => t + 1), 60_000)
     return () => {
@@ -79,6 +82,7 @@ export default function FamilyHome() {
       {error && <p className="error" role="alert">{error}</p>}
       {!day && !error && <p className="muted">Loading…</p>}
 
+      {day && week && <AskKin day={day} week={week} roles={roles} />}
       {day && <Today day={day} roles={roles} />}
       {week && <Week logs={week} />}
       {notes && <Notes notes={notes} />}

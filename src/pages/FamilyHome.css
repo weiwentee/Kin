@@ -84,3 +84,37 @@
 .badge-ok   { color: var(--accent); border-color: var(--accent); }
 .badge-bad  { color: var(--danger); border-color: var(--danger); }
 .badge-warn { color: #b54708; border-color: #b54708; }
+
+/* Ask Kin: "Did she take it?" */
+.ask-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.ask-chips .chip[aria-pressed='true'] {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.ask-answer {
+  border-left-width: 5px;
+}
+
+.ask-answer ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.95rem;
+}
+
+.ask-ok   { border-left-color: var(--accent); }
+.ask-bad  { border-left-color: var(--danger); }
+.ask-warn { border-left-color: #b54708; }
+
+.ask-source {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

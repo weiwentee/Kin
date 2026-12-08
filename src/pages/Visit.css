@@ -1,0 +1,104 @@
+/* Visit summary */
+
+.visit .section {
+  margin-bottom: 24px;
+}
+
+.visit .section h2 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+}
+
+.visit-error {
+  margin-bottom: 16px;
+}
+
+.sum-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ol.sum-list {
+  counter-reset: q;
+}
+
+ol.sum-list > li {
+  counter-increment: q;
+}
+
+ol.sum-list > li > div:first-child::before {
+  content: counter(q) '. ';
+  font-weight: 700;
+}
+
+/* Source detail sheet */
+.src-text {
+  margin: 12px 0;
+  font-size: 1.05rem;
+}
+
+.note-original-box {
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: var(--surface);
+  border-radius: 8px;
+}
+
+.note-original-box p {
+  margin: 4px 0 0;
+}
+
+.src-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.src-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 12px 0;
+}
+
+.src-facts dt {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.src-facts dd {
+  margin: 0;
+}
+
+.src-photo,
+.src-audio {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  border-radius: 8px;
+}
+
+.sheet-close {
+  width: 100%;
+  margin-top: 16px;
+}
+
+/* Printing: just the summary, for the doctor */
+@media print {
+  .topbar,
+  .no-print,
+  .chips,
+  .sheet-backdrop {
+    display: none !important;
+  }
+
+  .visit .card {
+    border: none;
+    padding: 4px 0;
+    background: none;
+  }
+}

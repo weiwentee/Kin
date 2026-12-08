@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import TopBar from '../components/TopBar'
 import DoseCard from '../components/DoseCard'
 import { useAuth } from '../lib/auth'
+import { useLang } from '../lib/lang'
 import { supabase } from '../lib/supabase'
 import { slotTime, todaySG } from '../lib/time'
 import { loadDay } from '../lib/doses'
@@ -10,6 +11,7 @@ import { cleanPhoto } from '../lib/image'
 
 export default function HelperHome() {
   const { member } = useAuth()
+  const { t } = useLang()
   const [items, setItems] = useState(null) // today's schedule
   const [logs, setLogs] = useState({}) // schedule_item_id -> today's dose_log
   const [error, setError] = useState('')
@@ -70,14 +72,14 @@ export default function HelperHome() {
   return (
     <main className="screen">
       <TopBar />
-      <h1>Obat hari ini</h1>
+      <h1>{t('Obat hari ini', 'Today’s medicines')}</h1>
       <p className="muted">
         {member?.patients?.display_name ?? 'Nenek'}
-        {items ? ` · ${done} dari ${items.length} sudah diminum` : ''}
+        {items ? ` · ${done} ${t('dari', 'of')} ${items.length} ${t('sudah diminum', 'taken')}` : ''}
       </p>
 
       {error && <p className="error" role="alert">{error}</p>}
-      {!items && !error && <p className="muted">Memuat…</p>}
+      {!items && !error && <p className="muted">{t('Memuat…', 'Loading…')}</p>}
 
       {items && (
         <ul className="list">
@@ -93,7 +95,7 @@ export default function HelperHome() {
         </ul>
       )}
 
-      <Link to="/helper/note" className="btn btn-secondary">Rekam catatan suara</Link>
+      <Link to="/helper/note" className="btn btn-secondary">🎤 {t('Catatan untuk keluarga', 'Note for the family')}</Link>
     </main>
   )
 }

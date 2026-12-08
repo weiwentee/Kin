@@ -1,0 +1,92 @@
+/* Helper voice note */
+
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.mode-switch button {
+  min-height: 48px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: none;
+  cursor: pointer;
+}
+
+.mode-switch button[aria-selected='true'] {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.note-error {
+  margin-bottom: 16px;
+}
+
+/* Big round-cornered record button: easy to hit */
+.record-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 120px;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.record-btn.is-recording {
+  background: var(--danger);
+}
+
+.record-dot {
+  width: 22px;
+  height: 22px;
+  background: #ffffff;
+  border-radius: 50%;
+}
+
+.record-square {
+  width: 20px;
+  height: 20px;
+  background: #ffffff;
+  border-radius: 3px;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-square { animation: none; }
+}
+
+.center {
+  text-align: center;
+}
+
+.playback {
+  width: 100%;
+}
+
+.sent-card p {
+  margin: 0 0 8px;
+}
+
+.sent-label {
+  margin-top: 10px !important;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}

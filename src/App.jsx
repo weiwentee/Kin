@@ -6,24 +6,27 @@ import Setup from './pages/Setup'
 import Visit from './pages/Visit'
 import HelperHome from './pages/HelperHome'
 import HelperNote from './pages/HelperNote'
+import { LangProvider } from './lib/lang'
 
 function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/" element={<RoleRedirect />} />
+    <LangProvider>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/" element={<RoleRedirect />} />
 
-      {/* Family pages */}
-      <Route path="/family" element={<RequireRole role="family"><FamilyHome /></RequireRole>} />
-      <Route path="/setup" element={<RequireRole role="family"><Setup /></RequireRole>} />
-      <Route path="/visit" element={<RequireRole role="family"><Visit /></RequireRole>} />
+        {/* Family pages */}
+        <Route path="/family" element={<RequireRole role="family"><FamilyHome /></RequireRole>} />
+        <Route path="/setup" element={<RequireRole role="family"><Setup /></RequireRole>} />
+        <Route path="/visit" element={<RequireRole role="family"><Visit /></RequireRole>} />
 
-      {/* Helper pages */}
-      <Route path="/helper" element={<RequireRole role="helper"><HelperHome /></RequireRole>} />
-      <Route path="/helper/note" element={<RequireRole role="helper"><HelperNote /></RequireRole>} />
+        {/* Helper pages */}
+        <Route path="/helper" element={<RequireRole role="helper"><HelperHome /></RequireRole>} />
+        <Route path="/helper/note" element={<RequireRole role="helper"><HelperNote /></RequireRole>} />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </LangProvider>
   )
 }
 
