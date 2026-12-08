@@ -110,7 +110,6 @@ export default function FamilyHome() {
       )}
 
       {day && <Progress rows={rows} />}
-      {day && <LateAlert rows={rows} />}
 
       {nextVisit && (
         <Link to="/calendar" className="card home-row">
@@ -183,28 +182,6 @@ function Progress({ rows }) {
             {next ? ` · next ${next.item.time_of_day.slice(0, 5)} ${next.item.medicines.name}` : ''}
           </>
         )}
-      </span>
-    </a>
-  )
-}
-
-function LateAlert({ rows }) {
-  const late = rows.filter((r) => r.state === 'late')
-  const missed = rows.filter((r) => r.state === 'missed')
-  if (!late.length && !missed.length) return null
-  return (
-    <a href="#today" className={`alert-card ${late.length ? '' : 'alert-bad'}`}>
-      <Icon name="alert" size={26} stroke={2.2} />
-      <span className="alert-text">
-        <strong>
-          {late.length
-            ? `${late.length} dose${late.length > 1 ? 's' : ''} not ticked yet`
-            : `${missed.length} dose${missed.length > 1 ? 's' : ''} marked not taken`}
-        </strong>
-        <span>
-          {(late.length ? late : missed).map((r) => `${r.item.time_of_day.slice(0, 5)} ${r.item.medicines.name}`).join(', ')}
-          {late.length ? ' · check with the helper' : ''}
-        </span>
       </span>
     </a>
   )
