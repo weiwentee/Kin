@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { clock } from '../lib/time'
 import { doseState } from '../lib/doses'
 import { useLang } from '../lib/lang'
@@ -13,15 +13,14 @@ const OPENS_BEFORE_MS = 2 * 60 * 60 * 1000 // buttons appear 2 hours before its 
 // Only works in development (npm run dev), never on the live site.
 const ANYTIME = import.meta.env.DEV && new URLSearchParams(window.location.search).has('anytime')
 
-// One dose on the helper's list: shows its state and lets her mark it.
+// One dose on the helper's list: shows its state and lets her mark it Taken or Not taken.
 // Props:
 //   item   - schedule item with its medicine
 //   log    - today's dose_log row for it, or undefined
-//   onMark - (status, photoFile?) => Promise, saves the log
+//   onMark - (status) => Promise, saves the log
 export default function DoseCard({ item, log, slot, onMark }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const photoInput = useRef(null)
   const { lang, t } = useLang()
 
   const slotMs = new Date(slot).getTime()
@@ -29,27 +28,17 @@ export default function DoseCard({ item, log, slot, onMark }) {
   const state = doseState(log, slot)
   const note = lang === 'en' ? item.note_en : item.note_id
 
-  async function mark(status, photo) {
+  async function mark(status) {
     setBusy(true)
     setError('')
     try {
-      await onMark(status, photo)
+      await onMark(status)
     } catch (e) {
       console.error(e)
-      setError(
-        e.message === 'unsupported-image'
-          ? t('Foto tidak bisa dibaca. Coba ambil foto lagi.', 'The photo could not be read. Take it again.')
-          : t('Gagal menyimpan. Coba lagi.', 'Could not save. Try again.'),
-      )
+      setError(t('Gagal menyimpan. Coba lagi.', 'Could not save. Try again.'))
     } finally {
       setBusy(false)
     }
-  }
-
-  function onPhotoPicked(e) {
-    const file = e.target.files?.[0]
-    e.target.value = '' // allow picking the same photo again
-    if (file) mark('taken', file)
   }
 
   return (
@@ -87,10 +76,6 @@ export default function DoseCard({ item, log, slot, onMark }) {
 
       {!log && open && (
         <div className="dose-actions">
-          <button className="btn btn-secondary" disabled={busy} onClick={() => photoInput.current?.click()}>
-            <Icon name="camera" size={20} />
-            {t('Foto', 'Photo')}
-          </button>
           <button className="btn" disabled={busy} onClick={() => mark('taken')}>
             {busy ? t('Menyimpan…', 'Saving…') : (
               <>
@@ -99,7 +84,6 @@ export default function DoseCard({ item, log, slot, onMark }) {
               </>
             )}
           </button>
-          <input ref={photoInput} type="file" accept="image/*" capture="environment" hidden onChange={onPhotoPicked} />
           <button className="link dose-not" disabled={busy} onClick={() => mark('missed')}>
             {t('Tidak diminum', 'Not taken')}
           </button>

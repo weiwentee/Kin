@@ -69,8 +69,8 @@ export default function HelperHome() {
     setGk({ message: pickNext(messages, last), reason })
   }
 
-  async function onMark(item, status, photo) {
-    const data = await markDose(pid, today, item, status, photo, logs[item.id])
+  async function onMark(item, status) {
+    const data = await markDose(pid, today, item, status, null, logs[item.id])
     const next = { ...logs, [item.id]: data }
     setLogs(next)
     loadSupplies(pid).then(setSupplies) // a ticked medicine comes off the stock
@@ -154,7 +154,7 @@ export default function HelperHome() {
                   item={item}
                   log={logs[item.id]}
                   slot={slotTime(today, item.time_of_day)}
-                  onMark={(status, photo) => onMark(item, status, photo)}
+                  onMark={(status) => onMark(item, status)}
                 />
               ))}
             </ul>
