@@ -1,0 +1,78 @@
+/* Family: action points */
+.actions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actions-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.actions-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 12px;
+}
+
+.actions-row.is-warn .actions-icon {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.actions-row.is-bad .actions-icon {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.actions-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.actions-sub {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.actions-row .chev {
+  flex: none;
+  color: var(--faint);
+}
+
+.actions-clear {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.actions-clear-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 50%;
+}
