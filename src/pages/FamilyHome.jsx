@@ -89,6 +89,7 @@ export default function FamilyHome() {
 
       <div className="stack">
         <Link to="/setup" className="btn">Add a medicine</Link>
+        <Link to="/medicines" className="btn btn-secondary">Medicines: change or stop</Link>
         <Link to="/visit" className="btn btn-secondary">Prepare for doctor visit</Link>
       </div>
     </main>

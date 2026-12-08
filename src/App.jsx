@@ -4,6 +4,7 @@ import Login from './pages/Login'
 import FamilyHome from './pages/FamilyHome'
 import Setup from './pages/Setup'
 import Visit from './pages/Visit'
+import Medicines from './pages/Medicines'
 import HelperHome from './pages/HelperHome'
 import HelperNote from './pages/HelperNote'
 import { LangProvider } from './lib/lang'
@@ -19,6 +20,7 @@ function App() {
         <Route path="/family" element={<RequireRole role="family"><FamilyHome /></RequireRole>} />
         <Route path="/setup" element={<RequireRole role="family"><Setup /></RequireRole>} />
         <Route path="/visit" element={<RequireRole role="family"><Visit /></RequireRole>} />
+        <Route path="/medicines" element={<RequireRole role="family"><Medicines /></RequireRole>} />
 
         {/* Helper pages */}
         <Route path="/helper" element={<RequireRole role="helper"><HelperHome /></RequireRole>} />

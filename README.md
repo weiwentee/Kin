@@ -12,6 +12,8 @@ Kin keeps the family, the domestic helper and the doctor on the same page about 
 
 "Did she take it?" is answered from the dose log by plain code, not AI.
 
+The family can change, stop or restart a medicine on the Medicines screen. A change saves a new version and stops the old one, and helper notes can't be edited, so the history behind every summary line stays intact.
+
 ## AI services used
 
 All AI runs on the server (`api/`, Vercel functions) through **Google Gemini** (Flash, with a lighter Flash-Lite fallback). The key never reaches the browser.
@@ -65,6 +67,7 @@ In Supabase > SQL Editor, run in order:
 2. `supabase/migrations/002_storage_limits.sql`
 3. `supabase/migrations/003_realtime.sql`
 4. `supabase/migrations/004_realtime_notes.sql`
+5. `supabase/migrations/005_medicine_stopped_at.sql`
 
 Then create `family.demo@example.com` and `helper.demo@example.com` under Authentication > Users (tick Auto Confirm) and run `supabase/seed/seed_demo.sql` for the synthetic demo week.
 
@@ -80,7 +83,7 @@ Then create `family.demo@example.com` and `helper.demo@example.com` under Authen
 
 ```
 api/          AI functions (Gemini), prompts included
-src/pages/    Screens: Login, FamilyHome, Setup, Visit, HelperHome, HelperNote
+src/pages/    Screens: Login, FamilyHome, Setup, Medicines, Visit, HelperHome, HelperNote
 src/components/  TopBar, DoseCard, AskKin, Guards
 src/lib/      Supabase client, auth, dates, dose logic, AI calls, language switch
 supabase/     Database migrations and synthetic seed data

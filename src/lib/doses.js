@@ -18,7 +18,7 @@ export async function loadDay(patientId, date) {
   const [schedule, doses] = await Promise.all([
     supabase
       .from('schedule_items')
-      .select('id, time_of_day, days_of_week, dose_amount, dose_unit, note_en, note_id, medicines!inner(name, strength, status)')
+      .select('id, time_of_day, days_of_week, dose_amount, dose_unit, note_en, note_id, medicines!inner(name, strength, status, confirmed_at)')
       .eq('patient_id', patientId)
       .eq('medicines.status', 'confirmed') // hide stopped medicines
       .order('time_of_day'),
@@ -33,10 +33,13 @@ export async function loadDay(patientId, date) {
   if (schedule.error) throw schedule.error
   if (doses.error) throw doses.error
 
+  const logs = Object.fromEntries(doses.data.map((d) => [d.schedule_item_id, d]))
   const items = schedule.data
     .filter((i) => i.days_of_week.includes(isoDay(date)))
     .map((i) => ({ ...i, slot: slotTime(date, i.time_of_day) }))
-  const logs = Object.fromEntries(doses.data.map((d) => [d.schedule_item_id, d]))
+    // A medicine added or changed at 10:00 starts from its next time, so an
+    // 08:00 dose doesn't show as "late" (or get given twice) on the day it changed.
+    .filter((i) => logs[i.id] || !i.medicines.confirmed_at || new Date(i.slot) >= new Date(i.medicines.confirmed_at))
   return { items, logs }
 }
 
