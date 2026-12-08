@@ -178,6 +178,14 @@ function Today({ day, roles, restDay, onMark }) {
                 <button className="link" onClick={() => onMark(item, 'missed')}>Not taken</button>
               </div>
             )}
+            {restDay && !log && Date.now() < new Date(item.slot).getTime() - 2 * 60 * 60 * 1000 && (
+              <p className="hint">Tick buttons appear from {clock(new Date(item.slot).getTime() - 2 * 60 * 60 * 1000)}</p>
+            )}
+            {restDay && log && (
+              <button className="link" onClick={() => onMark(item, log.status === 'taken' ? 'missed' : 'taken')}>
+                {log.status === 'taken' ? 'Wrong? Mark as not taken' : 'Wrong? Mark as given'}
+              </button>
+            )}
           </li>
         ))}
       </ul>
