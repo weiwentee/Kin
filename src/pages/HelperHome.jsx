@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import TopBar from '../components/TopBar'
 import DoseCard from '../components/DoseCard'
+import UpcomingVisits from '../components/UpcomingVisits'
 import { useAuth } from '../lib/auth'
 import { useLang } from '../lib/lang'
 import { supabase } from '../lib/supabase'
@@ -77,6 +78,8 @@ export default function HelperHome() {
         {member?.patients?.display_name ?? 'Nenek'}
         {items ? ` · ${done} ${t('dari', 'of')} ${items.length} ${t('sudah diminum', 'taken')}` : ''}
       </p>
+
+      <UpcomingVisits patientId={member?.patient_id} />
 
       {error && <p className="error" role="alert">{error}</p>}
       {!items && !error && <p className="muted">{t('Memuat…', 'Loading…')}</p>}
