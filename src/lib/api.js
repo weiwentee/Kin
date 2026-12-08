@@ -1,8 +1,14 @@
+import { supabase } from './supabase'
+
 // Calls Kin's AI functions in api/ (label reading, translation, summary).
 // They only run on Vercel: on the live site, a preview link, or locally with `npx vercel dev`.
 // With plain `npm run dev` there is no /api, so we say that clearly instead of a vague error.
 
 export async function callApi(name, body, { token } = {}) {
+  if (!token) {
+    const { data } = await supabase.auth.getSession()
+    token = data.session?.access_token
+  }
   let res
   try {
     res = await fetch(`/api/${name}`, {
