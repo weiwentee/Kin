@@ -1,0 +1,292 @@
+/* Health profile */
+
+.visit-cta {
+  display: flex !important;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.visit-cta-icon,
+.doc-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 12px;
+}
+
+.visit-cta-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.visit-cta-text strong {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+/* Allergies: red, always first */
+.allergy-card {
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  color: var(--danger);
+  background: var(--danger-soft);
+  border: 1.5px solid #f3a59c;
+  border-radius: var(--radius-lg);
+}
+
+.allergy-card.is-empty {
+  color: var(--muted);
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.allergy-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
+}
+
+.allergy-card p {
+  margin: 6px 0 0;
+  font-size: 0.92rem;
+}
+
+.allergy-card ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.allergy-item {
+  min-height: 40px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--danger);
+  background: #ffffff;
+  border: 1.5px solid #f3a59c;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.allergy-item span {
+  color: var(--text);
+}
+
+.health-actions {
+  margin-bottom: 26px;
+}
+
+.health-actions .btn {
+  padding: 10px;
+  font-size: 0.95rem;
+}
+
+.add-small {
+  min-height: 36px;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.empty-cat {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.profile-list {
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+}
+
+.profile-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.profile-row,
+.doc-row {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.doc-row {
+  padding: 12px 14px;
+}
+
+.profile-row.is-past {
+  opacity: 0.6;
+}
+
+.profile-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.profile-text strong {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.from-doc {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+
+.privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.privacy-note .icon {
+  margin-top: 3px;
+  color: var(--accent);
+}
+
+/* Sheets */
+.doc-summary {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+
+.doc-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-photo {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  border-radius: 12px;
+}
+
+.sheet-close-btn {
+  margin-top: 14px;
+}
+
+.sheet-delete {
+  display: flex;
+  margin: 8px auto 0;
+}
+
+.sheet-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  margin: 10px 0 0;
+  font-size: 0.92rem;
+}
+
+.sheet-field {
+  margin-bottom: 14px;
+}
+
+/* Scan flow */
+.scan-start .hint {
+  margin: 0;
+}
+
+.scan-preview {
+  display: block;
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+
+.scan-doc {
+  margin-bottom: 16px;
+}
+
+.scan-item {
+  margin-bottom: 10px;
+}
+
+.scan-item.is-off {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+}
+
+.scan-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scan-item .chips {
+  margin: 0 0 8px;
+}
+
+.scan-skip {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 4px 0 0;
+  font-size: 0.88rem;
+  color: var(--danger);
+}
+
+.followup {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.followup .profile-text strong {
+  font-size: 0.98rem;
+}
+
+.keep-copy {
+  margin: 14px 0;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.keep-copy .field-hint {
+  display: block;
+  margin: 2px 0 0 32px;
+}

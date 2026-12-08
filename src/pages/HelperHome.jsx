@@ -12,6 +12,8 @@ import { useLang } from '../lib/lang'
 import { longDate, slotTime, todaySG } from '../lib/time'
 import { loadDay, markDose } from '../lib/doses'
 import { loadLastPlays, loadMessages, pickNext } from '../lib/familyVoice'
+import { loadSupplies, needsAttention, num, unitWord } from '../lib/supplies'
+import { loadProfile } from '../lib/health'
 import './HelperHome.css'
 
 // Parts of the day the list is grouped into
@@ -36,6 +38,8 @@ export default function HelperHome() {
   const [error, setError] = useState('')
   const [messages, setMessages] = useState([]) // grandkid voice messages
   const [gk, setGk] = useState(null) // { message, reason } being shown
+  const [supplies, setSupplies] = useState(null) // { ready, supplies }
+  const [profile, setProfile] = useState([]) // allergies and conditions she should know
   const today = todaySG()
 
   const load = useCallback(async () => {
@@ -47,7 +51,14 @@ export default function HelperHome() {
     } catch (e) {
       setError(e.message)
     }
-    setMessages(await loadMessages(pid, { activeOnly: true }))
+    const [msgs, sup, prof] = await Promise.all([
+      loadMessages(pid, { activeOnly: true }),
+      loadSupplies(pid),
+      loadProfile(pid, { withDocuments: false }),
+    ])
+    setMessages(msgs)
+    setSupplies(sup)
+    setProfile(prof.items.filter((i) => i.status !== 'past' && (i.category === 'allergy' || i.category === 'condition')))
   }, [pid, today])
 
   useEffect(() => {
@@ -64,6 +75,7 @@ export default function HelperHome() {
     const data = await markDose(pid, today, item, status, photo, logs[item.id])
     const next = { ...logs, [item.id]: data }
     setLogs(next)
+    loadSupplies(pid).then(setSupplies) // a ticked medicine comes off the stock
 
     // Every dose of this part of the day ticked, at least one taken: play a grandkid message.
     const period = periodOf(item)
@@ -113,6 +125,8 @@ export default function HelperHome() {
         </div>
       )}
 
+      {profile.length > 0 && <ImportantInfo items={profile} />}
+
       {isRestDay(settings, today) && (
         <div className="headline headline-ok">
           <Icon name="palm" />
@@ -161,6 +175,8 @@ export default function HelperHome() {
 
       <UpcomingVisits patientId={pid} />
 
+      {supplies?.ready && supplies.supplies.length > 0 && <SuppliesCard list={supplies.supplies} />}
+
       {messages.length > 0 && (
         <button className="card gk-card" onClick={() => showGrandkid(null)}>
           <span className="gk-card-icon"><Icon name="heart" /></span>
@@ -182,5 +198,52 @@ export default function HelperHome() {
 
       {gk && <GrandkidSheet message={gk.message} reason={gk.reason} patientId={pid} onClose={() => setGk(null)} />}
     </main>
+  )
+}
+
+// Allergies and conditions, in her language: what she must know if something happens.
+function ImportantInfo({ items }) {
+  const { lang, t } = useLang()
+  const allergies = items.filter((i) => i.category === 'allergy')
+  const conditions = items.filter((i) => i.category === 'condition')
+  const word = (i) => (lang === 'en' ? i.title_en : i.title_id || i.title_en)
+  return (
+    <section className="info-card" aria-label={t('Info penting', 'Important')}>
+      <p className="eyebrow">{t('Info penting', 'Important')}</p>
+      {allergies.length > 0 && (
+        <p className="info-allergy">
+          <Icon name="alert" size={18} stroke={2.4} />
+          <span>
+            <strong>{t('Alergi:', 'Allergic to:')}</strong> {allergies.map((a) => `${word(a)}${a.detail ? ` (${a.detail})` : ''}`).join(', ')}
+          </span>
+        </p>
+      )}
+      {conditions.length > 0 && (
+        <p className="info-conditions">
+          <strong>{t('Kondisi:', 'Conditions:')}</strong> {conditions.map(word).join(', ')}
+        </p>
+      )}
+    </section>
+  )
+}
+
+// Supplies at a glance, with what is running low first.
+function SuppliesCard({ list }) {
+  const { lang, t } = useLang()
+  const low = list.filter(needsAttention)
+  const name = (s) => (lang === 'en' ? s.name : s.name_id || s.name)
+  return (
+    <Link to="/helper/supplies" className={`card sup-card ${low.length ? 'has-low' : ''}`}>
+      <span className="sup-card-icon"><Icon name="box" /></span>
+      <span className="gk-card-text">
+        <strong>{t('Persediaan', 'Supplies')}</strong>
+        <span>
+          {low.length
+            ? `${t('Hampir habis', 'Running low')}: ${low.map((s) => `${name(s)} (${num(s.on_hand)} ${unitWord(s.unit, s.on_hand, lang)})`).join(', ')}`
+            : t('Catat popok, susu dan lainnya yang dipakai', 'Log diapers, milk and anything else you use')}
+        </span>
+      </span>
+      <Icon name="chevron" size={20} className="chev" />
+    </Link>
   )
 }

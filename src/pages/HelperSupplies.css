@@ -1,0 +1,30 @@
+/* Helper: quick supply logging */
+
+.helper-sup-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.helper-sup-actions .btn {
+  min-height: 50px;
+  padding: 8px 10px;
+  font-size: 0.95rem;
+}
+
+.low-btn {
+  color: var(--warn-text);
+}
+
+.helper-sup-form {
+  margin-top: 6px;
+}
+
+.helper-sup-form .chips {
+  margin-top: 0;
+}
+
+.helper-sup-form .link {
+  align-self: center;
+}

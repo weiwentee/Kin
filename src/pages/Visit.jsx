@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import TopBar from '../components/TopBar'
 import TabBar from '../components/TabBar'
 import Icon from '../components/Icon'
+import { useBackCloses } from '../components/Sheet'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { callApi } from '../lib/api'
@@ -151,7 +152,7 @@ export default function Visit() {
 
   return (
     <main className="screen visit has-tabs">
-      <TopBar back="/family" onBack={open ? () => (setOpen(null), true) : undefined} />
+      <TopBar back="/health" onBack={open ? () => (setOpen(null), true) : undefined} />
       <header className="hero">
         <h1>Doctor visit</h1>
         <p className="hero-sub">
@@ -244,6 +245,7 @@ function chipLabel({ type, rec }) {
 
 function SourceSheet({ source, roles, onClose }) {
   const closeBtn = useRef(null)
+  useBackCloses(onClose)
 
   useEffect(() => {
     closeBtn.current?.focus()

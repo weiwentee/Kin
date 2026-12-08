@@ -245,6 +245,9 @@ function MedicineCard({ med, items, onStop, onChange, onDone }) {
           )}
           {med.instructions_en && <p className="med-sub">{med.instructions_en}</p>}
           <p className="med-sub">Confirmed {shortDate(med.confirmed_at ?? med.created_at)}</p>
+          <Link to={`/supplies?medicine=${med.id}`} className="link track-link">
+            <Icon name="box" size={17} /> Track stock
+          </Link>
         </>
       )}
 

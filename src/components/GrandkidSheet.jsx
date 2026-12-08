@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon'
+import { useBackCloses } from './Sheet'
 import { useLang } from '../lib/lang'
 import { logPlay, messageLink } from '../lib/familyVoice'
 
@@ -14,6 +15,7 @@ export default function GrandkidSheet({ message, patientId, reason, onClose }) {
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
   const logged = useRef(false)
+  useBackCloses(onClose)
 
   useEffect(() => {
     let cancelled = false

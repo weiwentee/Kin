@@ -145,3 +145,10 @@
 .med-stopped {
   color: var(--muted);
 }
+
+.track-link {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 2px 0 0;
+  font-size: 0.9rem;
+}

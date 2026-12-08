@@ -1,6 +1,7 @@
 // Deletes what Kin no longer needs: notes, dose records, dose photos and voice notes older than
-// the family's "keep for" setting (7, 14 or 30 days), past visits, and access-log lines over 30 days.
-// Medicines and label photos stay: they are the current schedule.
+// the family's "keep for" setting (7, 14 or 30 days), past visits, and access-log and supply-history
+// lines over 30 days. Medicines, label photos, supplies and the health profile stay: they are current.
+// Scanned document photos are kept only if the family chose to, and go when the family deletes them.
 //
 // Two ways in:
 //   GET  — Vercel's daily cron (see vercel.json). Needs CRON_SECRET. Cleans every senior.
@@ -80,8 +81,10 @@ async function purge(admin, patientId, retentionDays, userId) {
   // Visits that have passed (ignore if the appointments table isn't there yet)
   await admin.from("appointments").delete().eq("patient_id", patientId).lt("visit_date", todaySG);
 
-  // Access log keeps 30 days
-  await admin.from("access_log").delete().eq("patient_id", patientId).lt("at", new Date(Date.now() - 30 * DAY).toISOString());
+  // Access log and supply history keep 30 days (supply_events: ignore if migration 010 isn't run yet)
+  const month = new Date(Date.now() - 30 * DAY).toISOString();
+  await admin.from("access_log").delete().eq("patient_id", patientId).lt("at", month);
+  await admin.from("supply_events").delete().eq("patient_id", patientId).lt("at", month);
 
   const result = { days, notes: notes.length, doses: doses.length, photos: photos.length, voice: voice.length };
   await admin.from("access_log").insert({

@@ -8,6 +8,10 @@ import Medicines from './pages/Medicines'
 import Calendar from './pages/Calendar'
 import Privacy from './pages/Privacy'
 import Messages from './pages/Messages'
+import Supplies from './pages/Supplies'
+import HelperSupplies from './pages/HelperSupplies'
+import Health from './pages/Health'
+import HealthScan from './pages/HealthScan'
 import HelperHome from './pages/HelperHome'
 import HelperNote from './pages/HelperNote'
 import { LangProvider } from './lib/lang'
@@ -25,11 +29,15 @@ function App() {
         <Route path="/visit" element={<RequireRole role="family"><Visit /></RequireRole>} />
         <Route path="/medicines" element={<RequireRole role="family"><Medicines /></RequireRole>} />
         <Route path="/privacy" element={<RequireRole role="family"><Privacy /></RequireRole>} />
+        <Route path="/supplies" element={<RequireRole role="family"><Supplies /></RequireRole>} />
+        <Route path="/health" element={<RequireRole role="family"><Health /></RequireRole>} />
+        <Route path="/health/scan" element={<RequireRole role="family"><HealthScan /></RequireRole>} />
         <Route path="/messages" element={<RequireRole role="family"><Messages /></RequireRole>} />
         <Route path="/calendar" element={<RequireRole role="family"><Calendar /></RequireRole>} />
 
         {/* Helper pages */}
         <Route path="/helper" element={<RequireRole role="helper"><HelperHome /></RequireRole>} />
+        <Route path="/helper/supplies" element={<RequireRole role="helper"><HelperSupplies /></RequireRole>} />
         <Route path="/helper/note" element={<RequireRole role="helper"><HelperNote /></RequireRole>} />
 
         <Route path="*" element={<Navigate to="/" replace />} />

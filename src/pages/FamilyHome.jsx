@@ -11,6 +11,8 @@ import { LATE_AFTER_MS, doseState, loadDay, markDose, photoLink } from '../lib/d
 import { useCareSettings, isRestDay } from '../lib/careSettings'
 import { canNotify, enableAlerts, notifyPermission, showAlert } from '../lib/notify'
 import { DateTile, whenLabel } from '../components/VisitBits'
+import { loadSupplies, needsAttention } from '../lib/supplies'
+import { loadProfile } from '../lib/health'
 import './FamilyHome.css'
 
 export default function FamilyHome() {
@@ -23,6 +25,8 @@ export default function FamilyHome() {
   const [week, setWeek] = useState(null) // last 6 days of dose logs
   const [notes, setNotes] = useState(null) // latest helper notes
   const [nextVisit, setNextVisit] = useState(null)
+  const [lowSupplies, setLowSupplies] = useState([])
+  const [allergies, setAllergies] = useState([])
   const [roles, setRoles] = useState({}) // user_id -> 'family' | 'helper'
   const [error, setError] = useState('')
   const [, setTick] = useState(0) // re-render every minute so "late" stays current
@@ -72,6 +76,10 @@ export default function FamilyHome() {
       .order('visit_time')
       .limit(1)
     setNextVisit(v.error ? null : (v.data?.[0] ?? null))
+    // Supplies running low and allergies: optional too (migrations 010 and 011).
+    const [sup, prof] = await Promise.all([loadSupplies(pid), loadProfile(pid, { withDocuments: false })])
+    setLowSupplies(sup.supplies.filter(needsAttention))
+    setAllergies(prof.items.filter((i) => i.category === 'allergy'))
   }, [pid, today])
 
   useEffect(() => {
@@ -137,6 +145,12 @@ export default function FamilyHome() {
         <p className="hero-sub">
           {longDate(today)} · {restDay ? 'Helper’s rest day' : 'Helper on duty'}
         </p>
+        {allergies.length > 0 && (
+          <Link to="/health" className="allergy-line">
+            <Icon name="alert" size={16} stroke={2.4} />
+            Allergic to {allergies.map((a) => a.title_en).join(', ')}
+          </Link>
+        )}
       </header>
 
       {error && <p className="error" role="alert">{error}</p>}
@@ -171,6 +185,22 @@ export default function FamilyHome() {
         </Link>
       )}
 
+      {lowSupplies.length > 0 && (
+        <Link to="/supplies" className="card home-row supply-alert">
+          <span className="supply-alert-icon"><Icon name="cart" /></span>
+          <span className="home-row-text">
+            <strong>{lowSupplies.length} supply item{lowSupplies.length > 1 ? 's' : ''} to buy soon</strong>
+            <span className="home-row-sub">
+              {lowSupplies
+                .slice(0, 3)
+                .map((s) => (s.status === 'out' ? `${s.name} (out)` : s.daysLeft !== null ? `${s.name} (${Math.floor(s.daysLeft)} days)` : s.name))
+                .join(', ')}
+            </span>
+          </span>
+          <Icon name="chevron" size={20} className="chev" />
+        </Link>
+      )}
+
       {notes?.[0] && (
         <a href="#notes" className="card latest-note">
           <span className="eyebrow">Latest from the helper · {clock(notes[0].created_at)}</span>
@@ -187,6 +217,10 @@ export default function FamilyHome() {
       <section className="section">
         <h2>More</h2>
         <div className="action-grid">
+          <Link to="/visit" className="action">
+            <span className="action-icon"><Icon name="clipboard" /></span>
+            Prepare for the doctor visit
+          </Link>
           <Link to="/setup" className="action">
             <span className="action-icon"><Icon name="camera" /></span>
             Add a medicine

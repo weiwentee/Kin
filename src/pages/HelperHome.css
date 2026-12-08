@@ -231,3 +231,72 @@
   font-size: 0.95rem;
   color: var(--muted);
 }
+
+/* Important info: allergies and conditions in her language */
+.info-card {
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--danger);
+  border-radius: var(--radius-lg);
+}
+
+.info-card .eyebrow {
+  margin-bottom: 4px;
+}
+
+.info-allergy,
+.info-conditions {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+}
+
+.info-allergy {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--danger);
+}
+
+.info-allergy .icon {
+  margin-top: 2px;
+}
+
+.info-allergy span {
+  color: var(--text);
+}
+
+.info-allergy strong {
+  color: var(--danger);
+}
+
+/* Supplies card */
+.sup-card {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sup-card.has-low {
+  background: var(--warn-soft);
+  border: 1.5px solid #f3c58f;
+}
+
+.sup-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 50%;
+}
+
+.has-low .sup-card-icon {
+  color: var(--warn);
+  background: #fdebd3;
+}

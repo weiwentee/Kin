@@ -398,3 +398,35 @@ button.action:hover {
   font-size: 0.88rem;
   color: var(--muted);
 }
+
+/* Allergies under the title: always visible */
+.allergy-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--danger);
+  text-decoration: none;
+  background: var(--danger-soft);
+  border-radius: 999px;
+}
+
+.supply-alert {
+  border: 1.5px solid #f3c58f;
+  background: var(--warn-soft);
+}
+
+.supply-alert-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  color: var(--warn);
+  background: #fdebd3;
+  border-radius: 12px;
+}

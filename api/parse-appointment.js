@@ -92,7 +92,9 @@ export default handle(async (body) => {
   }
   if (!date) unclear.push("date");
 
-  const time = /^\d{2}:\d{2}$/.test(str(raw.time)) ? str(raw.time) : null;
+  // "9:30" -> "09:30"
+  const tm = /^(\d{1,2}):(\d{2})$/.exec(str(raw.time));
+  const time = tm && Number(tm[1]) < 24 && Number(tm[2]) < 60 ? `${tm[1].padStart(2, "0")}:${tm[2]}` : null;
   if (!time) unclear.push("time");
 
   const place = ["home", "clinic", "other"].includes(raw.place) ? raw.place : null;
