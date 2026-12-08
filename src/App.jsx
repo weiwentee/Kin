@@ -6,7 +6,7 @@ import Setup from './pages/Setup'
 import Visit from './pages/Visit'
 import Medicines from './pages/Medicines'
 import Calendar from './pages/Calendar'
-import Privacy from './pages/Privacy'
+import Inbox from './pages/Inbox'
 import Messages from './pages/Messages'
 import Supplies from './pages/Supplies'
 import HelperSupplies from './pages/HelperSupplies'
@@ -28,7 +28,7 @@ function App() {
         <Route path="/setup" element={<RequireRole role="family"><Setup /></RequireRole>} />
         <Route path="/visit" element={<RequireRole role="family"><Visit /></RequireRole>} />
         <Route path="/medicines" element={<RequireRole role="family"><Medicines /></RequireRole>} />
-        <Route path="/privacy" element={<RequireRole role="family"><Privacy /></RequireRole>} />
+        <Route path="/inbox" element={<RequireRole role="family"><Inbox /></RequireRole>} />
         <Route path="/supplies" element={<RequireRole role="family"><Supplies /></RequireRole>} />
         <Route path="/health" element={<RequireRole role="family"><Health /></RequireRole>} />
         <Route path="/health/scan" element={<RequireRole role="family"><HealthScan /></RequireRole>} />

@@ -934,3 +934,26 @@ audio {
 .row-2 > * {
   min-width: 0;
 }
+
+/* Family bell (top right): opens the helper's notes, with an unread count */
+.bell-btn {
+  position: relative;
+}
+
+.bell-badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 18px;
+  color: #fff;
+  text-align: center;
+  background: var(--danger);
+  border: 2px solid var(--bg);
+  border-radius: 999px;
+  box-sizing: content-box;
+}

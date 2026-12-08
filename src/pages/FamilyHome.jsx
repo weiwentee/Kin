@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import TopBar from '../components/TopBar'
 import TabBar from '../components/TabBar'
@@ -7,9 +7,7 @@ import AskKin from '../components/AskKin'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { addDays, clock, dayRange, longDate, shortDate, todaySG } from '../lib/time'
-import { LATE_AFTER_MS, doseState, loadDay, markDose, photoLink } from '../lib/doses'
-import { useCareSettings, isRestDay } from '../lib/careSettings'
-import { canNotify, enableAlerts, notifyPermission, showAlert } from '../lib/notify'
+import { doseState, loadDay, photoLink } from '../lib/doses'
 import { DateTile, whenLabel } from '../components/VisitBits'
 import { loadSupplies, needsAttention } from '../lib/supplies'
 import { loadProfile } from '../lib/health'
@@ -23,24 +21,19 @@ export default function FamilyHome() {
 
   const [day, setDay] = useState(null) // { items, logs } for today
   const [week, setWeek] = useState(null) // last 6 days of dose logs
-  const [notes, setNotes] = useState(null) // latest helper notes
   const [nextVisit, setNextVisit] = useState(null)
   const [lowSupplies, setLowSupplies] = useState([])
   const [allergies, setAllergies] = useState([])
   const [roles, setRoles] = useState({}) // user_id -> 'family' | 'helper'
   const [error, setError] = useState('')
   const [, setTick] = useState(0) // re-render every minute so "late" stays current
-  const [settings] = useCareSettings(pid)
-  const restDay = isRestDay(settings, today)
-  const [alerts, setAlerts] = useState(notifyPermission)
-  const alerted = useRef(new Set()) // doses already alerted about while this page is open
 
   const load = useCallback(async () => {
     if (!pid) return
     const weekFrom = dayRange(addDays(today, -6)).from
     const todayFrom = dayRange(today).from
     try {
-      const [d, w, n, c] = await Promise.all([
+      const [d, w, c] = await Promise.all([
         loadDay(pid, today),
         supabase
           .from('dose_logs')
@@ -49,18 +42,11 @@ export default function FamilyHome() {
           .gte('scheduled_for', weekFrom)
           .lt('scheduled_for', todayFrom)
           .order('scheduled_for'),
-        supabase
-          .from('notes')
-          .select('id, original_text, original_lang, translated_text, created_at')
-          .eq('patient_id', pid)
-          .order('created_at', { ascending: false })
-          .limit(3),
         supabase.from('care_members').select('user_id, role').eq('patient_id', pid),
       ])
-      for (const r of [w, n, c]) if (r.error) throw r.error
+      for (const r of [w, c]) if (r.error) throw r.error
       setDay(d)
       setWeek(w.data)
-      setNotes(n.data)
       setRoles(Object.fromEntries(c.data.map((m) => [m.user_id, m.role])))
     } catch (e) {
       setError(e.message)
@@ -92,8 +78,6 @@ export default function FamilyHome() {
     const channel = supabase
       .channel(`doses-${pid}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'dose_logs', filter: `patient_id=eq.${pid}` }, load)
-      // New helper notes too (needs supabase/migrations/004_realtime_notes.sql)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notes', filter: `patient_id=eq.${pid}` }, load)
       .subscribe()
     const timer = setInterval(() => setTick((t) => t + 1), 60_000)
     return () => {
@@ -101,39 +85,6 @@ export default function FamilyHome() {
       clearInterval(timer)
     }
   }, [pid, load])
-
-  // Missed-dose nudge: once a dose is 60 minutes late and still not ticked, alert the phone.
-  // Only for doses that went late in the last 2 hours, so opening the app doesn't fire old alerts.
-  useEffect(() => {
-    if (!day || alerts !== 'granted') return
-    const now = Date.now()
-    for (const item of day.items) {
-      if (doseState(day.logs[item.id], item.slot, now) !== 'late') continue
-      if (now - new Date(item.slot).getTime() > LATE_AFTER_MS + 2 * 60 * 60 * 1000) continue
-      const key = `${item.id}-${item.slot}`
-      if (alerted.current.has(key)) continue
-      alerted.current.add(key)
-      showAlert(
-        `${name}: dose not ticked`,
-        `${item.time_of_day.slice(0, 5)} ${item.medicines.name} ${item.medicines.strength ?? ''} isn’t ticked yet. Check with ${restDay ? 'whoever is with her' : 'the helper'}.`,
-        key,
-      )
-    }
-  })
-
-  async function turnOnAlerts() {
-    setAlerts(await enableAlerts())
-  }
-
-  // Family ticking a dose on the helper's rest day
-  async function familyMark(item, status) {
-    try {
-      const data = await markDose(pid, today, item, status, null, day.logs[item.id])
-      setDay((d) => ({ ...d, logs: { ...d.logs, [item.id]: data } }))
-    } catch (e) {
-      setError(e.message)
-    }
-  }
 
   const rows = day ? day.items.map((item) => ({ item, log: day.logs[item.id], state: doseState(day.logs[item.id], item.slot) })) : []
 
@@ -143,7 +94,7 @@ export default function FamilyHome() {
       <header className="hero">
         <h1>{name} today</h1>
         <p className="hero-sub">
-          {longDate(today)} · {restDay ? 'Helper’s rest day' : 'Helper on duty'}
+          {longDate(today)}
         </p>
         {allergies.length > 0 && (
           <Link to="/health" className="allergy-line">
@@ -162,14 +113,7 @@ export default function FamilyHome() {
       )}
 
       {day && <Progress rows={rows} />}
-      {day && <LateAlert rows={rows} restDay={restDay} />}
-
-      {restDay && (
-        <div className="headline headline-warn">
-          <Icon name="palm" />
-          <span>Helper’s rest day: the family gives today’s doses. Tick each one below.</span>
-        </div>
-      )}
+      {day && <LateAlert rows={rows} />}
 
       {nextVisit && (
         <Link to="/calendar" className="card home-row">
@@ -201,49 +145,26 @@ export default function FamilyHome() {
         </Link>
       )}
 
-      {notes?.[0] && (
-        <a href="#notes" className="card latest-note">
-          <span className="eyebrow">Latest from the helper · {clock(notes[0].created_at)}</span>
-          <span className="latest-quote">“{notes[0].translated_text ?? notes[0].original_text}”</span>
-        </a>
-      )}
-
       {day && week && <AskKin day={day} week={week} roles={roles} />}
 
-      {day && <Today rows={rows} roles={roles} restDay={restDay} onMark={familyMark} />}
+      {day && <Today rows={rows} roles={roles} />}
       {week && <Week logs={week} />}
-      {notes && <Notes notes={notes} />}
 
       <section className="section">
         <h2>More</h2>
-        <div className="action-grid">
+        <div className="action-grid action-grid-3">
           <Link to="/visit" className="action">
             <span className="action-icon"><Icon name="clipboard" /></span>
-            Prepare for the doctor visit
+            Doctor visit
           </Link>
           <Link to="/setup" className="action">
             <span className="action-icon"><Icon name="camera" /></span>
-            Add a medicine
+            Add medicine
           </Link>
           <Link to="/messages" className="action">
             <span className="action-icon action-amber"><Icon name="heart" /></span>
-            Voices for {name}
+            Voices
           </Link>
-          <Link to="/privacy" className="action">
-            <span className="action-icon"><Icon name="shield" /></span>
-            Care &amp; privacy
-          </Link>
-          {canNotify && alerts === 'default' ? (
-            <button className="action" onClick={turnOnAlerts}>
-              <span className="action-icon"><Icon name="bell" /></span>
-              Alert me about late doses
-            </button>
-          ) : (
-            <div className="action action-static">
-              <span className="action-icon"><Icon name="bell" /></span>
-              {alerts === 'granted' ? 'Late-dose alerts on' : alerts === 'denied' ? 'Alerts blocked in browser settings' : 'Alerts not available here'}
-            </div>
-          )}
         </div>
       </section>
 
@@ -286,7 +207,7 @@ function Progress({ rows }) {
   )
 }
 
-function LateAlert({ rows, restDay }) {
+function LateAlert({ rows }) {
   const late = rows.filter((r) => r.state === 'late')
   const missed = rows.filter((r) => r.state === 'missed')
   if (!late.length && !missed.length) return null
@@ -301,7 +222,7 @@ function LateAlert({ rows, restDay }) {
         </strong>
         <span>
           {(late.length ? late : missed).map((r) => `${r.item.time_of_day.slice(0, 5)} ${r.item.medicines.name}`).join(', ')}
-          {late.length ? ` · check with ${restDay ? 'whoever is with her' : 'the helper'}` : ''}
+          {late.length ? ' · check with the helper' : ''}
         </span>
       </span>
     </a>
@@ -310,7 +231,7 @@ function LateAlert({ rows, restDay }) {
 
 // ---------------- Today ----------------
 
-function Today({ rows, roles, restDay, onMark }) {
+function Today({ rows, roles }) {
   return (
     <section className="section" id="today">
       <h2>Today’s list</h2>
@@ -326,21 +247,6 @@ function Today({ rows, roles, restDay, onMark }) {
               </div>
               <StateLine state={state} log={log} roles={roles} />
               {log?.photo_path && <PhotoButton path={log.photo_path} />}
-              {restDay && !log && Date.now() >= new Date(item.slot).getTime() - 2 * 60 * 60 * 1000 && (
-                <div className="rest-actions">
-                  <button className="btn" onClick={() => onMark(item, 'taken')}>Given</button>
-                  <button className="link" onClick={() => onMark(item, 'missed')}>Not taken</button>
-                </div>
-              )}
-              {/* From PR #15 (Jeremy): when tick buttons appear, and correcting a record on the rest day */}
-              {restDay && !log && Date.now() < new Date(item.slot).getTime() - 2 * 60 * 60 * 1000 && (
-                <span className="rest-wait">Tick buttons appear from {clock(new Date(item.slot).getTime() - 2 * 60 * 60 * 1000)}</span>
-              )}
-              {restDay && log && (
-                <button className="link rest-fix" onClick={() => onMark(item, log.status === 'taken' ? 'missed' : 'taken')}>
-                  {log.status === 'taken' ? 'Wrong? Mark as not taken' : 'Wrong? Mark as given'}
-                </button>
-              )}
             </div>
           </li>
         ))}
@@ -385,69 +291,47 @@ function PhotoButton({ path }) {
   )
 }
 
-// ---------------- Past 6 days ----------------
+// ---------------- Past 6 days (folded away until opened) ----------------
 
 function Week({ logs }) {
   const taken = logs.filter((l) => l.status === 'taken').length
   const missed = logs.filter((l) => l.status === 'missed')
   const total = taken + missed.length
+  const pct = total ? Math.round((taken / total) * 100) : 0
 
   return (
-    <section className="section">
-      <h2>Past 6 days</h2>
-      <div className="card">
-        <div className="stats">
-          <div className="stat">
-            <span className="stat-num">{total ? Math.round((taken / total) * 100) : 0}%</span>
-            <span className="stat-label">given</span>
-          </div>
-          <div className="stat">
-            <span className="stat-num">{taken}</span>
-            <span className="stat-label">taken</span>
-          </div>
-          <div className="stat">
-            <span className={`stat-num ${missed.length ? 'text-bad' : ''}`}>{missed.length}</span>
-            <span className="stat-label">missed</span>
-          </div>
+    <details className="card week-details">
+      <summary>
+        <span>Past 6 days</span>
+        <span className={`week-summary ${missed.length ? 'text-bad' : ''}`}>
+          {pct}% given{missed.length ? ` · ${missed.length} missed` : ''}
+        </span>
+      </summary>
+      <div className="stats">
+        <div className="stat">
+          <span className="stat-num">{pct}%</span>
+          <span className="stat-label">given</span>
         </div>
-        {missed.length > 0 && (
-          <ul className="miss-list">
-            {missed.map((l) => (
-              <li key={l.id}>
-                <Icon name="x" size={14} stroke={3} />
-                {shortDate(l.scheduled_for)} · {l.schedule_items.time_of_day.slice(0, 5)} {l.schedule_items.medicines.name}{' '}
-                {l.schedule_items.medicines.strength}
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="stat">
+          <span className="stat-num">{taken}</span>
+          <span className="stat-label">taken</span>
+        </div>
+        <div className="stat">
+          <span className={`stat-num ${missed.length ? 'text-bad' : ''}`}>{missed.length}</span>
+          <span className="stat-label">missed</span>
+        </div>
       </div>
-    </section>
-  )
-}
-
-// ---------------- Latest notes from the helper ----------------
-
-function Notes({ notes }) {
-  if (!notes.length) return null
-  return (
-    <section className="section" id="notes">
-      <h2>Notes from the helper</h2>
-      <ul className="list">
-        {notes.map((n) => (
-          <li key={n.id} className="card note-card">
-            <div className="note-meta">
-              <Icon name="mic" size={16} />
-              {shortDate(n.created_at)} · {clock(n.created_at)}
-            </div>
-            <div className="note-text">{n.translated_text ?? 'Translation pending…'}</div>
-            <div className="note-original">
-              <span className="note-lang">{n.original_lang === 'id' ? 'Bahasa Indonesia' : n.original_lang}</span>
-              {n.original_text}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
+      {missed.length > 0 && (
+        <ul className="miss-list">
+          {missed.map((l) => (
+            <li key={l.id}>
+              <Icon name="x" size={14} stroke={3} />
+              {shortDate(l.scheduled_for)} · {l.schedule_items.time_of_day.slice(0, 5)} {l.schedule_items.medicines.name}{' '}
+              {l.schedule_items.medicines.strength}
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
   )
 }

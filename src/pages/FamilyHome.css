@@ -430,3 +430,57 @@ button.action:hover {
   background: #fdebd3;
   border-radius: 12px;
 }
+
+/* Simpler home (cleanup): three tiles in one row */
+.action-grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.action-grid-3 .action {
+  min-height: 92px;
+  padding: 12px;
+  font-size: 0.9rem;
+}
+
+/* Past 6 days, folded away until tapped */
+.week-details {
+  margin-top: 16px;
+  padding: 0 16px;
+}
+
+.week-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.week-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.week-details summary::after {
+  content: '›';
+  font-size: 1.3rem;
+  color: var(--faint);
+  transition: transform 0.15s;
+}
+
+.week-details[open] summary::after {
+  transform: rotate(90deg);
+}
+
+.week-summary {
+  margin-left: auto;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.week-details[open] {
+  padding-bottom: 14px;
+}

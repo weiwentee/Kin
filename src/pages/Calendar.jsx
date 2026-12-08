@@ -7,7 +7,6 @@ import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { callApi, toBase64 } from '../lib/api'
 import { addDays, daysBetween, isoDay, longDate, todaySG } from '../lib/time'
-import { useCareSettings } from '../lib/careSettings'
 import { canRecord, useRecorder } from '../lib/recorder'
 import './Calendar.css'
 
@@ -36,7 +35,6 @@ export default function Calendar() {
   const pid = member?.patient_id
   const name = member?.patients?.display_name ?? 'Ah Ma'
   const today = todaySG()
-  const [settings] = useCareSettings(pid)
 
   const [visits, setVisits] = useState(null) // confirmed visits, from 2 months ago on
   const [month, setMonth] = useState(monthOf(today))
@@ -239,10 +237,9 @@ export default function Calendar() {
               <Icon name="chevron" size={20} />
             </button>
           </div>
-          <MonthGrid month={month} today={today} selected={selected} visits={visits ?? []} restDays={settings.helper_rest_days} onPick={setSelected} />
+          <MonthGrid month={month} today={today} selected={selected} visits={visits ?? []} onPick={setSelected} />
           <div className="legend">
             <span><i className="lg-dot" /> Visit</span>
-            {settings.helper_rest_days.length > 0 && <span><i className="lg-rest" /> Helper’s rest day</span>}
             <span><i className="lg-today" /> Today</span>
           </div>
         </div>
@@ -250,7 +247,6 @@ export default function Calendar() {
         <div className="day-agenda">
           <div className="section-head">
             <h2>{dayTitle(selected, today)}</h2>
-            {settings.helper_rest_days.includes(isoDay(selected)) && <span className="badge">Helper’s rest day</span>}
           </div>
           {onSelected.length === 0 ? (
             <div className="agenda-empty">
@@ -419,7 +415,7 @@ function dayTitle(date, today) {
 
 // ---------------- Month grid ----------------
 
-function MonthGrid({ month, today, selected, visits, restDays, onPick }) {
+function MonthGrid({ month, today, selected, visits, onPick }) {
   const first = `${month}-01`
   const offset = isoDay(first) - 1 // Monday first
   const count = daysIn(month)
@@ -436,7 +432,6 @@ function MonthGrid({ month, today, selected, visits, restDays, onPick }) {
       date === today && 'is-today',
       date === selected && 'is-selected',
       date < today && 'is-past',
-      restDays.includes(isoDay(date)) && 'is-rest',
     ]
       .filter(Boolean)
       .join(' ')
