@@ -2,12 +2,12 @@
 // They only run on Vercel: on the live site, a preview link, or locally with `npx vercel dev`.
 // With plain `npm run dev` there is no /api, so we say that clearly instead of a vague error.
 
-export async function callApi(name, body) {
+export async function callApi(name, body, { token } = {}) {
   let res
   try {
     res = await fetch(`/api/${name}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
     })
   } catch {
