@@ -957,3 +957,12 @@ audio {
   border-radius: 999px;
   box-sizing: content-box;
 }
+
+/* Family "!" (top right): action points. Amber badge, so it reads differently from the red bell. */
+.bell-btn.has-todo {
+  color: var(--warn);
+}
+
+.todo-badge {
+  background: var(--warn);
+}

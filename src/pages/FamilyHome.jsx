@@ -9,7 +9,6 @@ import { supabase } from '../lib/supabase'
 import { addDays, clock, dayRange, longDate, shortDate, todaySG } from '../lib/time'
 import { doseState, loadDay, photoLink } from '../lib/doses'
 import { DateTile, whenLabel } from '../components/VisitBits'
-import { loadSupplies, needsAttention } from '../lib/supplies'
 import { loadProfile } from '../lib/health'
 import './FamilyHome.css'
 
@@ -22,7 +21,6 @@ export default function FamilyHome() {
   const [day, setDay] = useState(null) // { items, logs } for today
   const [week, setWeek] = useState(null) // last 6 days of dose logs
   const [nextVisit, setNextVisit] = useState(null)
-  const [lowSupplies, setLowSupplies] = useState([])
   const [allergies, setAllergies] = useState([])
   const [roles, setRoles] = useState({}) // user_id -> 'family' | 'helper'
   const [error, setError] = useState('')
@@ -62,9 +60,8 @@ export default function FamilyHome() {
       .order('visit_time')
       .limit(1)
     setNextVisit(v.error ? null : (v.data?.[0] ?? null))
-    // Supplies running low and allergies: optional too (migrations 010 and 011).
-    const [sup, prof] = await Promise.all([loadSupplies(pid), loadProfile(pid, { withDocuments: false })])
-    setLowSupplies(sup.supplies.filter(needsAttention))
+    // Allergies: optional too (migration 011). Supplies running low are under the "!" at the top.
+    const prof = await loadProfile(pid, { withDocuments: false })
     setAllergies(prof.items.filter((i) => i.category === 'allergy'))
   }, [pid, today])
 
@@ -124,22 +121,6 @@ export default function FamilyHome() {
               {nextVisit.visit_time ? `, ${nextVisit.visit_time.slice(0, 5)}` : ''}
             </strong>
             <span className="home-row-sub">{nextVisit.kind_en}</span>
-          </span>
-          <Icon name="chevron" size={20} className="chev" />
-        </Link>
-      )}
-
-      {lowSupplies.length > 0 && (
-        <Link to="/supplies" className="card home-row supply-alert">
-          <span className="supply-alert-icon"><Icon name="cart" /></span>
-          <span className="home-row-text">
-            <strong>{lowSupplies.length} supply item{lowSupplies.length > 1 ? 's' : ''} to buy soon</strong>
-            <span className="home-row-sub">
-              {lowSupplies
-                .slice(0, 3)
-                .map((s) => (s.status === 'out' ? `${s.name} (out)` : s.daysLeft !== null ? `${s.name} (${Math.floor(s.daysLeft)} days)` : s.name))
-                .join(', ')}
-            </span>
           </span>
           <Icon name="chevron" size={20} className="chev" />
         </Link>
