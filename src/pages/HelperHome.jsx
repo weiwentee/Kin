@@ -6,7 +6,6 @@ import Icon from '../components/Icon'
 import UpcomingVisits from '../components/UpcomingVisits'
 import GrandkidSheet from '../components/GrandkidSheet'
 import { useAuth } from '../lib/auth'
-import { useCareSettings, isRestDay } from '../lib/careSettings'
 import { canSpeak, doseSentence, speak } from '../lib/speak'
 import { useLang } from '../lib/lang'
 import { longDate, slotTime, todaySG } from '../lib/time'
@@ -32,7 +31,6 @@ export default function HelperHome() {
   const { member } = useAuth()
   const { lang, t } = useLang()
   const pid = member?.patient_id
-  const [settings] = useCareSettings(pid)
   const [items, setItems] = useState(null) // today's schedule
   const [logs, setLogs] = useState({}) // schedule_item_id -> today's dose_log
   const [error, setError] = useState('')
@@ -126,13 +124,6 @@ export default function HelperHome() {
       )}
 
       {profile.length > 0 && <ImportantInfo items={profile} />}
-
-      {isRestDay(settings, today) && (
-        <div className="headline headline-ok">
-          <Icon name="palm" />
-          <span>{t('Hari ini hari libur Anda. Keluarga yang memberi obat.', 'Today is your rest day. The family is giving the medicines.')}</span>
-        </div>
-      )}
 
       {error && <p className="error" role="alert">{error}</p>}
       {!items && !error && (
