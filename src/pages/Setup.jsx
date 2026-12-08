@@ -315,9 +315,15 @@ export default function Setup() {
             />
           ))}
 
-          <div className="stack save-bar">
+          <div className="stack after-drafts">
+            <button className="btn btn-secondary" disabled={phase === 'saving'} onClick={typeByHand}>+ Add another by hand</button>
+            <button className="link" disabled={phase === 'saving'} onClick={reset}>Start again</button>
+          </div>
+
+          {/* Only the Save button stays pinned to the bottom, so the form stays visible */}
+          <div className="save-bar">
             {included.length > 0 && !ready && (
-              <p className="hint" role="status">
+              <p className="save-hint" role="status">
                 {included
                   .filter((d) => problems(d).length)
                   .map((d) => `${d.name || 'New medicine'}: ${problems(d).join(', ')}`)
@@ -327,8 +333,6 @@ export default function Setup() {
             <button className="btn" disabled={!ready || phase === 'saving'} onClick={save}>
               {phase === 'saving' ? 'Saving…' : `Save ${included.length} medicine${included.length === 1 ? '' : 's'}`}
             </button>
-            <button className="btn btn-secondary" disabled={phase === 'saving'} onClick={typeByHand}>+ Add another by hand</button>
-            <button className="link" disabled={phase === 'saving'} onClick={reset}>Start again</button>
           </div>
         </>
       )}
@@ -362,6 +366,10 @@ function DraftCard({ draft: d, patientName, current, onChange, onTick }) {
   const lines = Object.fromEntries(linesFor(d).map((l) => [l.id, l]))
   const unclear = (line) => d.unreadable.some((f) => lines[line]?.fields.includes(f))
   const same = current.filter((c) => d.name.trim() && c.name.trim().toLowerCase() === d.name.trim().toLowerCase())
+  // Same medicine and same strength = probably a refill; a different strength = a dose change.
+  const norm = (v) => String(v ?? '').toLowerCase().replace(/\s+/g, '')
+  const exact = same.filter((c) => norm(c.strength) === norm(d.strength))
+  const other = same.filter((c) => norm(c.strength) !== norm(d.strength))
   const everyDay = d.days.length === 7
 
   if (!d.include) {
@@ -388,10 +396,19 @@ function DraftCard({ draft: d, patientName, current, onChange, onTick }) {
         </div>
       </CheckLine>
 
-      {same.length > 0 && (
+      {exact.length > 0 && (
+        <div className="same-med same-exact">
+          <p>
+            <strong>{patientName} already has {exact.map((c) => `${c.name} ${c.strength ?? ''}`.trim()).join(' and ')} on her list.</strong>{' '}
+            Saving this adds it a second time, so the helper would see it twice. If it is just a refill, choose “Don’t add this medicine”.
+          </p>
+        </div>
+      )}
+
+      {other.length > 0 && (
         <div className="same-med">
-          <p>{patientName} already takes {same.map((c) => `${c.name} ${c.strength ?? ''}`.trim()).join(' and ')}.</p>
-          {same.map((c) => (
+          <p>{patientName} already takes {other.map((c) => `${c.name} ${c.strength ?? ''}`.trim()).join(' and ')}.</p>
+          {other.map((c) => (
             <label key={c.id} className="inline-check">
               <input
                 type="checkbox"
@@ -400,7 +417,7 @@ function DraftCard({ draft: d, patientName, current, onChange, onTick }) {
                   onChange({ stopOld: e.target.checked ? [...d.stopOld, c.id] : d.stopOld.filter((id) => id !== c.id) })
                 }
               />
-              Stop {c.name} {c.strength} (this label replaces it)
+              Stop {c.name} {c.strength} (this new strength replaces it)
             </label>
           ))}
         </div>

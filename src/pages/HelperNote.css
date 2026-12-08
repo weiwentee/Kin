@@ -90,3 +90,19 @@
   font-weight: 600;
   color: var(--muted);
 }
+
+/* What Kin heard, shown before she sends it */
+.heard-card p {
+  margin: 0 0 8px;
+}
+
+.heard-text {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.listen summary {
+  padding: 8px 0;
+  color: var(--accent);
+  cursor: pointer;
+}

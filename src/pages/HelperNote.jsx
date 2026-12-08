@@ -28,10 +28,11 @@ export default function HelperNote() {
   const pid = member?.patient_id
 
   const [mode, setMode] = useState(canRecord() ? 'voice' : 'text') // voice | text
-  const [phase, setPhase] = useState('idle') // idle | recording | recorded | sending | sent
+  const [phase, setPhase] = useState('idle') // idle | recording | transcribing | review | sending | sent
   const [seconds, setSeconds] = useState(0)
   const [audio, setAudio] = useState(null) // { blob, url }
   const [text, setText] = useState('')
+  const [draft, setDraft] = useState(null) // what Kin heard, before she sends it
   const [result, setResult] = useState(null) // { original_text, translated_text }
   const [error, setError] = useState('')
 
@@ -75,7 +76,7 @@ export default function HelperNote() {
       stream.current?.getTracks().forEach((tr) => tr.stop())
       const blob = new Blob(chunks, { type: rec.mimeType || type || 'audio/webm' })
       setAudio({ blob, url: URL.createObjectURL(blob) })
-      setPhase('recorded')
+      transcribe(blob)
     }
     recorder.current = rec
     rec.start()
@@ -98,10 +99,31 @@ export default function HelperNote() {
   function again() {
     setAudio(null)
     setText('')
+    setDraft(null)
     setResult(null)
     setError('')
     setSeconds(0)
     setPhase('idle')
+  }
+
+  // As soon as she stops: Kin writes down what she said and translates it, so she can check it.
+  async function transcribe(blob) {
+    setError('')
+    setPhase('transcribing')
+    try {
+      const mimeType = (blob.type || 'audio/webm').split(';')[0]
+      const r = await callApi('translate', { audio: await toBase64(blob), mimeType, from: 'id', to: 'en' })
+      setDraft({ original_text: r.original_text, translated_text: r.translated_text, mimeType })
+      setPhase('review')
+    } catch (err) {
+      console.error(err)
+      setError(
+        err.status === 422
+          ? t('Suara kurang jelas. Coba rekam lagi di tempat yang tenang.', 'Could not hear that clearly. Record again somewhere quiet.')
+          : t(`Gagal membaca rekaman: ${err.message}`, `Could not read the recording: ${err.message}`),
+      )
+      setPhase('idle')
+    }
   }
 
   async function send() {
@@ -110,24 +132,21 @@ export default function HelperNote() {
     try {
       let saved
       if (mode === 'voice') {
-        const mimeType = (audio.blob.type || 'audio/webm').split(';')[0]
-        // 1. Write down and translate. If this fails nothing is stored, so she can just record again.
-        const r = await callApi('translate', { audio: await toBase64(audio.blob), mimeType, from: 'id', to: 'en' })
-
-        // 2. Keep the recording so the family (and the visit summary) can play her own voice.
+        // Keep the recording too, so the family can hear her own voice if they want.
+        const { mimeType } = draft
         const ext = mimeType.includes('mp4') ? 'm4a' : mimeType.includes('ogg') ? 'ogg' : 'webm'
         const path = `${pid}/${todaySG()}/${Date.now()}.${ext}`
         const { error: upErr } = await supabase.storage.from('voice-notes').upload(path, audio.blob, { contentType: mimeType })
         if (upErr) console.warn('Voice file not stored, saving the text only:', upErr.message)
 
-        saved = { kind: 'voice', audio_path: upErr ? null : path, original_text: r.original_text, translated_text: r.translated_text }
+        saved = { kind: 'voice', audio_path: upErr ? null : path, original_text: draft.original_text, translated_text: draft.translated_text }
       } else {
         const clean = text.trim()
         const r = await callApi('translate', { text: clean, from: 'id', to: 'en' })
         saved = { kind: 'text', audio_path: null, original_text: clean, translated_text: r.translated_text }
       }
 
-      // 3. Save the note. It appears on the family's home screen straight away.
+      // The family sees the words (English, with her Indonesian underneath) on their home screen.
       const { error: noteErr } = await supabase.from('notes').insert({
         patient_id: pid,
         ...saved,
@@ -140,12 +159,8 @@ export default function HelperNote() {
       setPhase('sent')
     } catch (err) {
       console.error(err)
-      setError(
-        err.status === 422
-          ? t('Suara kurang jelas. Coba rekam lagi di tempat yang tenang.', 'Could not hear that clearly. Record again somewhere quiet.')
-          : t(`Gagal mengirim: ${err.message}`, `Could not send: ${err.message}`),
-      )
-      setPhase(mode === 'voice' ? 'recorded' : 'idle')
+      setError(t(`Gagal mengirim: ${err.message}`, `Could not send: ${err.message}`))
+      setPhase(mode === 'voice' ? 'review' : 'idle')
     }
   }
 
@@ -164,10 +179,10 @@ export default function HelperNote() {
 
       {phase !== 'sent' && (
         <div className="mode-switch" role="tablist">
-          <button role="tab" aria-selected={mode === 'voice'} disabled={busy || phase === 'recording'} onClick={() => { again(); setMode('voice') }}>
+          <button role="tab" aria-selected={mode === 'voice'} disabled={busy || phase === 'recording' || phase === 'transcribing'} onClick={() => { again(); setMode('voice') }}>
             🎤 {t('Suara', 'Voice')}
           </button>
-          <button role="tab" aria-selected={mode === 'text'} disabled={busy || phase === 'recording'} onClick={() => { again(); setMode('text') }}>
+          <button role="tab" aria-selected={mode === 'text'} disabled={busy || phase === 'recording' || phase === 'transcribing'} onClick={() => { again(); setMode('text') }}>
             ✏️ {t('Tulis', 'Type')}
           </button>
         </div>
@@ -197,13 +212,29 @@ export default function HelperNote() {
         </div>
       )}
 
-      {mode === 'voice' && (phase === 'recorded' || phase === 'sending') && audio && (
+      {phase === 'transcribing' && (
+        <p className="card" role="status">{t('Kin sedang menulis catatan Anda…', 'Kin is writing down your note…')}</p>
+      )}
+
+      {mode === 'voice' && (phase === 'review' || phase === 'sending') && draft && (
         <div className="stack">
-          <audio className="playback" controls src={audio.url} />
+          <div className="card heard-card">
+            <p className="sent-label">{t('Kin mendengar:', 'Kin heard:')}</p>
+            <p className="heard-text">{draft.original_text}</p>
+            <p className="sent-label">{t('Keluarga akan membaca (bahasa Inggris):', 'The family will read (English):')}</p>
+            <p>{draft.translated_text}</p>
+          </div>
+          <p className="hint">{t('Ada yang salah? Rekam ulang.', 'Something wrong? Record again.')}</p>
           <button className="btn" disabled={busy} onClick={send}>
-            {busy ? t('Mengirim…', 'Sending…') : t('Kirim ke keluarga', 'Send to the family')}
+            {busy ? t('Mengirim…', 'Sending…') : t('Benar, kirim ke keluarga', 'Correct, send to the family')}
           </button>
           <button className="btn btn-secondary" disabled={busy} onClick={again}>{t('Rekam ulang', 'Record again')}</button>
+          {audio && (
+            <details className="listen">
+              <summary>{t('Dengarkan rekaman', 'Listen to the recording')}</summary>
+              <audio className="playback" controls src={audio.url} />
+            </details>
+          )}
         </div>
       )}
 

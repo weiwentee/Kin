@@ -79,7 +79,7 @@ export default function Visit() {
       const [m, d, n, c] = await Promise.all([
         supabase
           .from('medicines')
-          .select('id, name, strength, status, instructions_en, label_photo_path, confirmed_at, created_at')
+          .select('*') // '*' so it still works before migration 005 adds stopped_at
           .eq('patient_id', pid),
         supabase
           .from('dose_logs')
@@ -111,6 +111,7 @@ export default function Visit() {
           strength: x.strength,
           status: x.status,
           confirmed_on: sgStamp(x.confirmed_at ?? x.created_at),
+          stopped_on: sgStamp(x.stopped_at),
         })),
         doses: d.data.map((x) => ({
           id: x.id,
@@ -298,7 +299,11 @@ function MedicineSource({ rec }) {
     <>
       <h2>{rec.name} {rec.strength}</h2>
       <p className="muted">
-        {rec.status === 'stopped' ? 'Stopped' : rec.status === 'draft' ? 'Not confirmed yet' : 'Current medicine'} · confirmed by the
+        {rec.status === 'stopped'
+          ? `Stopped${rec.stopped_at ? ` ${shortDate(rec.stopped_at)}` : ''}`
+          : rec.status === 'draft'
+            ? 'Not confirmed yet'
+            : 'Current medicine'} · confirmed by the
         family {shortDate(rec.confirmed_at ?? rec.created_at)}
       </p>
       {rec.instructions_en && <p className="src-text">{rec.instructions_en}</p>}
