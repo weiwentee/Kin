@@ -8,7 +8,7 @@ import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { callApi } from '../lib/api'
 import { shortDate } from '../lib/time'
-import { KINDS, SUPPLY_UNITS, buyText, loadSupplies, logSupply, needsAttention, num, shoppingList, unitWord } from '../lib/supplies'
+import { GROUPS, KINDS, SUPPLY_UNITS, buyText, groupOf, loadSupplies, logSupply, needsAttention, num, shoppingList, unitWord } from '../lib/supplies'
 import './Supplies.css'
 
 // Supplies: what's at home and when it runs out. Medicines on the schedule count down by themselves
@@ -24,6 +24,9 @@ export default function Supplies() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [sheet, setSheet] = useState(null) // { type: 'restock' | 'count' | 'edit' | 'shop', supply? }
+  // Which tab: Medicines or Daily needs. Kept in the link (?tab=daily) so Back returns to the same tab.
+  const tab = params.get('tab') === 'daily' ? 'daily' : 'medicine'
+  const setTab = (t) => setParams(t === 'daily' ? { tab: 'daily' } : {}, { replace: true })
 
   const load = useCallback(async () => {
     if (!pid) return
@@ -45,7 +48,7 @@ export default function Supplies() {
   // Already tracked? Open its restock sheet instead of making a second copy.
   useEffect(() => {
     if (!addMed || !data?.ready) return
-    setParams({}, { replace: true })
+    setParams({}, { replace: true }) // also lands on the Medicines tab
     supabase
       .from('medicines')
       .select('name, strength')
@@ -65,8 +68,11 @@ export default function Supplies() {
     load()
   }
 
-  const list = data?.supplies ?? []
+  const all = data?.supplies ?? []
+  const inTab = (g) => all.filter((s) => groupOf(s.kind) === g)
+  const list = inTab(tab)
   const attention = list.filter(needsAttention)
+  const allAttention = all.filter(needsAttention)
   const order = { out: 0, low: 1, unknown: 2, ok: 3 }
   const sorted = [...list].sort((a, b) => order[a.status] - order[b.status] || (a.daysLeft ?? 999) - (b.daysLeft ?? 999))
 
@@ -93,6 +99,18 @@ export default function Supplies() {
 
       {data?.ready && (
         <>
+          <div className="segmented sup-tabs" role="tablist" aria-label="Kind of supply">
+            {Object.entries(GROUPS).map(([g, v]) => {
+              const low = inTab(g).filter(needsAttention).length
+              return (
+                <button key={g} role="tab" aria-selected={tab === g} onClick={() => setTab(g)}>
+                  <Icon name={v.icon} size={18} /> {v.en}
+                  {low > 0 && <span className="tab-count" aria-label={`${low} to buy`}>{low}</span>}
+                </button>
+              )
+            })}
+          </div>
+
           <div className="sup-summary">
             <div className={`sup-stat ${attention.length ? 'is-warn' : ''}`}>
               <span className="sup-stat-num">{attention.length}</span>
@@ -102,15 +120,19 @@ export default function Supplies() {
               <span className="sup-stat-num">{list.length}</span>
               <span>tracked</span>
             </div>
-            <button className="btn sup-shop" disabled={!attention.length} onClick={() => setSheet({ type: 'shop' })}>
+            <button className="btn sup-shop" disabled={!allAttention.length} onClick={() => setSheet({ type: 'shop' })}>
               <Icon name="cart" size={20} /> Shopping list
             </button>
           </div>
 
           {list.length === 0 && (
             <div className="card sup-empty">
-              <Icon name="box" size={30} />
-              <p>Track medicines, the inhaler, diapers, milk powder and anything else that runs out. Kin tells you before it does.</p>
+              <Icon name={GROUPS[tab].icon} size={30} />
+              <p>
+                {tab === 'medicine'
+                  ? 'Track her medicines and inhaler. They count down by themselves when a dose is ticked.'
+                  : 'Track diapers, milk powder, wipes and anything else that runs out. Kin tells you before it does.'}
+              </p>
             </div>
           )}
 
@@ -127,19 +149,29 @@ export default function Supplies() {
           </ul>
 
           <button className="btn btn-secondary btn-block" onClick={() => setSheet({ type: 'edit', supply: null })}>
-            <Icon name="plus" size={20} /> Track something new
+            <Icon name="plus" size={20} /> {tab === 'medicine' ? 'Track a medicine' : 'Track a daily need'}
           </button>
           <p className="hint sup-foot">
-            Medicines on her list go down by themselves when a dose is ticked. The helper logs the rest, or you can set how
-            much is used a day.
+            {tab === 'medicine'
+              ? 'Medicines on her list go down by themselves when a dose is ticked.'
+              : 'The helper logs what she uses, or you can set how much is used a day.'}
           </p>
         </>
       )}
 
       {sheet?.type === 'restock' && <RestockSheet s={sheet.supply} pid={pid} onClose={close} onDone={done} onError={setError} />}
       {sheet?.type === 'count' && <CountSheet s={sheet.supply} pid={pid} onClose={close} onDone={done} onError={setError} />}
-      {sheet?.type === 'edit' && <EditSheet s={sheet.supply} medicineId={sheet.medicineId} pid={pid} onClose={close} onDone={done} />}
-      {sheet?.type === 'shop' && <ShopSheet supplies={list} name={name} onClose={close} />}
+      {sheet?.type === 'edit' && (
+        <EditSheet
+          s={sheet.supply}
+          medicineId={sheet.medicineId}
+          group={sheet.supply ? groupOf(sheet.supply.kind) : sheet.medicineId ? 'medicine' : tab}
+          pid={pid}
+          onClose={close}
+          onDone={done}
+        />
+      )}
+      {sheet?.type === 'shop' && <ShopSheet supplies={all} name={name} onClose={close} />}
 
       <TabBar />
     </main>
@@ -287,9 +319,13 @@ function CountSheet({ s, pid, onClose, onDone, onError }) {
 
 const BLANK = { kind: 'diaper', name: '', name_id: '', medicine_name: null, medicine_strength: null, unit: 'piece', on_hand: '', per_day: '', pack_size: '', pack_label: '', low_days: 7 }
 
-function EditSheet({ s, medicineId, pid, onClose, onDone }) {
+function EditSheet({ s, medicineId, group = 'daily', pid, onClose, onDone }) {
   const [meds, setMeds] = useState([]) // current medicines, to link stock to the schedule
-  const [form, setForm] = useState(() => (s ? { ...BLANK, ...s, per_day: s.per_day ?? '', pack_size: s.pack_size ?? '', pack_label: s.pack_label ?? '', name_id: s.name_id ?? '' } : BLANK))
+  const [form, setForm] = useState(() =>
+    s
+      ? { ...BLANK, ...s, per_day: s.per_day ?? '', pack_size: s.pack_size ?? '', pack_label: s.pack_label ?? '', name_id: s.name_id ?? '' }
+      : { ...BLANK, kind: GROUPS[group].newKind, unit: KINDS[GROUPS[group].newKind].unit },
+  )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -384,7 +420,7 @@ function EditSheet({ s, medicineId, pid, onClose, onDone }) {
       <div className="field sheet-field">
         <span>What is it?</span>
         <div className="chips kind-chips">
-          {Object.entries(KINDS).map(([k, v]) => (
+          {GROUPS[group].kinds.map((k) => [k, KINDS[k]]).map(([k, v]) => (
             <button
               key={k}
               className="chip"

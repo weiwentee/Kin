@@ -6,6 +6,7 @@ import { actionCount, useActions } from '../lib/actions'
 import { todaySG } from '../lib/time'
 import { whenLabel } from '../components/VisitBits'
 import './Actions.css'
+import { groupOf } from '../lib/supplies'
 
 // Family: what needs doing now, opened from the "!" at the top right.
 // Each line links to the page where it gets done.
@@ -65,7 +66,7 @@ export default function Actions() {
           <ul className="list actions-list">
             {actions.supplies.map((s) => (
               <li key={s.id}>
-                <Link to="/supplies" className={`card actions-row ${s.status === 'out' ? 'is-bad' : 'is-warn'}`}>
+                <Link to={groupOf(s.kind) === 'daily' ? '/supplies?tab=daily' : '/supplies'} className={`card actions-row ${s.status === 'out' ? 'is-bad' : 'is-warn'}`}>
                   <span className="actions-icon"><Icon name="cart" size={20} /></span>
                   <span className="actions-text">
                     <strong>{s.name}</strong>
