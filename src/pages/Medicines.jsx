@@ -8,6 +8,8 @@ import { supabase } from '../lib/supabase'
 import { shortDate } from '../lib/time'
 import { UNITS, formatAmount, hhmm, unitLabel } from '../lib/slots'
 import './Medicines.css'
+import PeriodChip from '../components/PeriodChip'
+import { periodOf } from '../lib/periods'
 
 // Medicines: the family sees what Ah Ma takes, and can change, stop or restart a medicine.
 // Nothing is ever overwritten: a change saves a new version and stops the old one,
@@ -232,8 +234,11 @@ function MedicineCard({ med, items, onStop, onChange, onDone }) {
             <ul className="med-times">
               {items.map((i) => (
                 <li key={i.id}>
-                  <strong>{hhmm(i.time_of_day)}</strong> · {formatAmount(i.dose_amount)} {unitLabel(i.dose_unit)}
-                  {i.note_en ? ` · ${i.note_en}` : ''}
+                  <PeriodChip period={periodOf(i.time_of_day)} time={hhmm(i.time_of_day)} size="sm" />
+                  <span>
+                    {formatAmount(i.dose_amount)} {unitLabel(i.dose_unit)}
+                    {i.note_en ? ` · ${i.note_en}` : ''}
+                  </span>
                 </li>
               ))}
             </ul>

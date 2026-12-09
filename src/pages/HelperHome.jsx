@@ -13,19 +13,9 @@ import { loadDay, markDose } from '../lib/doses'
 import { loadLastPlays, loadMessages, pickNext } from '../lib/familyVoice'
 import { loadSupplies, needsAttention, num, unitWord } from '../lib/supplies'
 import { loadProfile } from '../lib/health'
+import { currentPeriod, groupByPeriod, periodOf } from '../lib/periods'
+import PeriodChip from '../components/PeriodChip'
 import './HelperHome.css'
-
-// Parts of the day the list is grouped into
-const PERIODS = [
-  { id: 'morning', from: 0, to: 11, idn: 'Pagi', en: 'Morning', icon: 'sun' },
-  { id: 'midday', from: 11, to: 15, idn: 'Siang', en: 'Midday', icon: 'sun' },
-  { id: 'afternoon', from: 15, to: 18, idn: 'Sore', en: 'Afternoon', icon: 'sun' },
-  { id: 'night', from: 18, to: 24, idn: 'Malam', en: 'Night', icon: 'moon' },
-]
-const periodOf = (item) => {
-  const h = Number(item.time_of_day.slice(0, 2))
-  return PERIODS.find((p) => h >= p.from && h < p.to)
-}
 
 export default function HelperHome() {
   const { member } = useAuth()
@@ -76,8 +66,8 @@ export default function HelperHome() {
     loadSupplies(pid).then(setSupplies) // a ticked medicine comes off the stock
 
     // Every dose of this part of the day ticked, at least one taken: play a grandkid message.
-    const period = periodOf(item)
-    const group = items.filter((i) => periodOf(i) === period)
+    const period = periodOf(item.time_of_day)
+    const group = items.filter((i) => periodOf(i.time_of_day).id === period.id)
     const groupDone = group.every((i) => next[i.id])
     if (status === 'taken' && groupDone && !logs[item.id]) {
       showGrandkid(t(`Obat ${period.idn.toLowerCase()} selesai!`, `${period.en} medicines done!`))
@@ -94,7 +84,8 @@ export default function HelperHome() {
   }
 
   const done = items ? items.filter((i) => logs[i.id]?.status === 'taken').length : 0
-  const groups = PERIODS.map((p) => ({ ...p, items: (items ?? []).filter((i) => periodOf(i) === p) })).filter((g) => g.items.length)
+  const groups = groupByPeriod(items ?? [], (i) => i.time_of_day)
+  const now = currentPeriod()
   const name = member?.patients?.display_name ?? 'Nenek'
 
   return (
@@ -133,34 +124,17 @@ export default function HelperHome() {
         </>
       )}
 
-      {groups.map((g) => {
-        const ticked = g.items.filter((i) => logs[i.id]).length
-        const all = ticked === g.items.length
-        return (
-          <section key={g.id} className="period">
-            <div className="period-head">
-              <span className="period-name">
-                <Icon name={g.icon} size={18} />
-                {t(g.idn, g.en)}
-              </span>
-              <span className={`period-state ${all ? 'is-done' : ''}`}>
-                {all ? t('Selesai', 'Done') : `${ticked}/${g.items.length}`}
-              </span>
-            </div>
-            <ul className="list">
-              {g.items.map((item) => (
-                <DoseCard
-                  key={item.id}
-                  item={item}
-                  log={logs[item.id]}
-                  slot={slotTime(today, item.time_of_day)}
-                  onMark={(status) => onMark(item, status)}
-                />
-              ))}
-            </ul>
-          </section>
-        )
-      })}
+      {groups.map((g) => (
+        <PeriodSection
+          key={g.id}
+          period={g}
+          isNow={g.id === now.id}
+          items={g.entries}
+          logs={logs}
+          today={today}
+          onMark={onMark}
+        />
+      ))}
 
       {items?.length === 0 && <p className="card">{t('Tidak ada obat hari ini.', 'No medicines today.')}</p>}
 
@@ -189,6 +163,55 @@ export default function HelperHome() {
 
       {gk && <GrandkidSheet message={gk.message} reason={gk.reason} patientId={pid} onClose={() => setGk(null)} />}
     </main>
+  )
+}
+
+// One part of the day: a tinted panel with its doses.
+// The part of the day it is now is outlined and marked "Sekarang". Earlier parts that are all
+// ticked fold down to one line, so her eye goes to what still needs doing; she can open them again.
+function PeriodSection({ period, isNow, items, logs, today, onMark }) {
+  const { t } = useLang()
+  const ticked = items.filter((i) => logs[i.id]).length
+  const taken = items.filter((i) => logs[i.id]?.status === 'taken').length
+  const allDone = ticked === items.length
+  const [open, setOpen] = useState(!allDone || isNow)
+  const first = items[0].time_of_day.slice(0, 5)
+  const last = items.at(-1).time_of_day.slice(0, 5)
+  const span = first === last ? first : `${first}–${last}`
+
+  return (
+    <section className={`period p-${period.id} ${isNow ? 'is-now' : ''} ${allDone ? 'is-done' : ''}`}>
+      <button className="period-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <PeriodChip period={period} />
+        <span className="period-span">{span}</span>
+        {isNow && !allDone && <span className="period-now">{t('Sekarang', 'Now')}</span>}
+        <span className={`period-state ${allDone ? 'is-done' : ''}`}>
+          {allDone ? (
+            <>
+              <Icon name="check" size={16} stroke={3} />
+              {taken === items.length ? t('Selesai', 'Done') : t(`${taken}/${items.length} diminum`, `${taken}/${items.length} taken`)}
+            </>
+          ) : (
+            t(`${items.length - ticked} lagi`, `${items.length - ticked} to go`)
+          )}
+        </span>
+        <Icon name="chevron" size={18} className="period-chev" />
+      </button>
+
+      {open && (
+        <ul className="list">
+          {items.map((item) => (
+            <DoseCard
+              key={item.id}
+              item={item}
+              log={logs[item.id]}
+              slot={slotTime(today, item.time_of_day)}
+              onMark={(status) => onMark(item, status)}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

@@ -28,39 +28,109 @@
 }
 
 .period {
-  margin-bottom: 18px;
+  margin-bottom: 14px;
+  padding: 6px 8px 8px;
+  background: color-mix(in srgb, var(--p-soft) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--p-line) 60%, transparent);
+  border-radius: 22px;
+  transition: background 0.2s ease;
+}
+
+/* The part of the day it is now: stronger tint and an outline in its colour */
+.period.is-now {
+  background: var(--p-soft);
+  border: 2px solid var(--p-line);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--p) 12%, transparent);
+}
+
+/* All ticked and folded: quiet */
+.period.is-done:not(.is-now) {
+  background: var(--surface);
+  border-color: var(--border);
 }
 
 .period .list {
-  margin-bottom: 0;
+  margin: 4px 0 0;
 }
 
 .period-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin: 0 4px 8px;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 4px 4px 2px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
-.period-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.period-head .period-chip {
+  font-size: 0.95rem;
+  padding: 5px 12px 5px 9px;
+}
+
+.period.is-done:not(.is-now) .period-head .period-chip {
+  background: var(--surface-2);
+}
+
+.period-span {
   font-size: 0.85rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 
+.period-now {
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: var(--p);
+  border-radius: 999px;
+}
+
 .period-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--warn);
+  color: var(--p);
+  white-space: nowrap;
 }
 
 .period-state.is-done {
   color: var(--accent);
+}
+
+.period-chev {
+  flex-shrink: 0;
+  color: var(--faint);
+  transform: rotate(90deg);
+  transition: transform 0.2s ease;
+}
+
+.period-head[aria-expanded='false'] .period-chev {
+  transform: rotate(0deg);
+}
+
+/* Dose cards sit on the tint as white cards */
+.period .dose {
+  box-shadow: 0 1px 2px rgb(28 35 33 / 5%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .period,
+  .period-chev {
+    transition: none;
+  }
 }
 
 /* Grandkid messages card */
@@ -299,4 +369,10 @@
 .has-low .sup-card-icon {
   color: var(--warn);
   background: #fdebd3;
+}
+
+/* In the "now" panel the tint matches the chip, so give the chip a white fill to keep it visible */
+.period.is-now .period-head .period-chip {
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(28 35 33 / 8%);
 }
