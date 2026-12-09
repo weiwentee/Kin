@@ -108,3 +108,16 @@ src/lib/      Supabase client, auth, dates, dose logic, AI calls, language switc
 supabase/     Database migrations and synthetic seed data
 public/dev/   Developer test pages for the AI functions
 ```
+
+## Try it yourself
+
+Open https://kin-ashen.vercel.app on your phone (or a narrow browser window). There are two demo accounts, one for each side of the app:
+
+| Role | Email | Password |
+|---|---|---|
+| Family (English) | family.demo@example.com | [password] |
+| Helper (Bahasa Indonesia) | helper.demo@example.com | [password] |
+
+Best way to test: log in as the helper on one device and as the family on another. Tap "Sudah diminum" as the helper and watch the family screen update. Leave a voice note in Indonesian (or English) and see it come through translated. Then open the visit summary as the family and tap a source chip.
+
+Everything in these accounts is made-up demo data.
