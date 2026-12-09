@@ -484,3 +484,25 @@ button.action:hover {
 .week-details[open] {
   padding-bottom: 14px;
 }
+
+/* Part-of-day headings inside Today's list */
+.dose-row-period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0 2px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--faint);
+}
+
+.dose-row-period + .dose-row {
+  padding-top: 8px;
+}
+
+/* No divider just above a heading: the heading is the divider */
+.dose-row:has(+ .dose-row-period) {
+  border-bottom: none;
+  padding-bottom: 14px;
+}

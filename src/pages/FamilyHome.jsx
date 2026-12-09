@@ -11,6 +11,8 @@ import { doseState, loadDay, photoLink } from '../lib/doses'
 import { DateTile, whenLabel } from '../components/VisitBits'
 import { loadProfile } from '../lib/health'
 import './FamilyHome.css'
+import PeriodChip from '../components/PeriodChip'
+import { groupByPeriod } from '../lib/periods'
 
 export default function FamilyHome() {
   const { member } = useAuth()
@@ -195,19 +197,25 @@ function Today({ rows, roles }) {
       <h2>Today’s list</h2>
       <ul className="dose-rows card">
         {rows.length === 0 && <li className="dose-row">No medicines on today’s list.</li>}
-        {rows.map(({ item, log, state }) => (
-          <li key={item.id} className={`dose-row fam-${state}`}>
-            <StateDot state={state} />
-            <div className="dose-row-main">
-              <div className="dose-row-top">
-                <span className="dose-row-name">{item.medicines.name} {item.medicines.strength}</span>
-                <span className="dose-row-time">{item.time_of_day.slice(0, 5)}</span>
+        {groupByPeriod(rows, (r) => r.item.time_of_day).map((g) => [
+          <li key={g.id} className={`dose-row-period p-${g.id}`} aria-hidden="true">
+            <PeriodChip period={g} lang="en" size="sm" />
+            <span>{g.entries.filter((r) => r.state === 'taken').length}/{g.entries.length} given</span>
+          </li>,
+          ...g.entries.map(({ item, log, state }) => (
+            <li key={item.id} className={`dose-row fam-${state}`}>
+              <StateDot state={state} />
+              <div className="dose-row-main">
+                <div className="dose-row-top">
+                  <span className="dose-row-name">{item.medicines.name} {item.medicines.strength}</span>
+                  <span className="dose-row-time">{item.time_of_day.slice(0, 5)}</span>
+                </div>
+                <StateLine state={state} log={log} roles={roles} />
+                {log?.photo_path && <PhotoButton path={log.photo_path} />}
               </div>
-              <StateLine state={state} log={log} roles={roles} />
-              {log?.photo_path && <PhotoButton path={log.photo_path} />}
-            </div>
-          </li>
-        ))}
+            </li>
+          )),
+        ])}
       </ul>
     </section>
   )
