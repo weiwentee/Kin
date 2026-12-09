@@ -115,8 +115,8 @@ Open https://kin-ashen.vercel.app on your phone (or a narrow browser window). Th
 
 | Role | Email | Password |
 |---|---|---|
-| Family (English) | family.demo@example.com | [password] |
-| Helper (Bahasa Indonesia) | helper.demo@example.com | [password] |
+| Family (English) | Demo Email: "family.demo@example.com" | Password: "password" |
+| Helper (Bahasa Indonesia) | Demo Email: "helper.demo@example.com" | Password: "password" |
 
 Best way to test: log in as the helper on one device and as the family on another. Tap "Sudah diminum" as the helper and watch the family screen update. Leave a voice note in Indonesian (or English) and see it come through translated. Then open the visit summary as the family and tap a source chip.
 
