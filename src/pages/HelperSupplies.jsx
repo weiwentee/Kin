@@ -4,7 +4,7 @@ import Icon from '../components/Icon'
 import { useAuth } from '../lib/auth'
 import { useLang } from '../lib/lang'
 import { supabase } from '../lib/supabase'
-import { KINDS, loadSupplies, logSupply, needsAttention, num, unitWord } from '../lib/supplies'
+import { GROUPS, KINDS, groupOf, loadSupplies, logSupply, needsAttention, num, unitWord } from '../lib/supplies'
 import './Supplies.css'
 import './HelperSupplies.css'
 
@@ -17,6 +17,7 @@ export default function HelperSupplies() {
   const pid = member?.patient_id
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
+  const [tab, setTab] = useState('daily') // she logs daily needs most; medicines count down by themselves
 
   const load = useCallback(async () => {
     if (!pid) return
@@ -33,7 +34,9 @@ export default function HelperSupplies() {
     return () => supabase.removeChannel(channel)
   }, [pid, load])
 
-  const list = data?.supplies ?? []
+  const all = data?.supplies ?? []
+  const inTab = (g) => all.filter((s) => groupOf(s.kind) === g)
+  const list = inTab(tab)
   const sorted = [...list].sort((a, b) => Number(needsAttention(b)) - Number(needsAttention(a)) || a.name.localeCompare(b.name))
 
   return (
@@ -52,7 +55,20 @@ export default function HelperSupplies() {
       {error && <p className="error sup-msg" role="alert">{error}</p>}
       {!data && <div className="skeleton" />}
       {data && !data.ready && <p className="card">{t('Persediaan belum diatur oleh keluarga.', 'The family hasn’t set up supplies yet.')}</p>}
-      {data?.ready && list.length === 0 && <p className="card">{t('Belum ada barang yang dicatat.', 'Nothing is being tracked yet.')}</p>}
+      {data?.ready && all.length > 0 && (
+        <div className="segmented sup-tabs" role="tablist" aria-label={t('Jenis persediaan', 'Kind of supply')}>
+          {Object.entries(GROUPS).map(([g, v]) => {
+            const low = inTab(g).filter(needsAttention).length
+            return (
+              <button key={g} role="tab" aria-selected={tab === g} onClick={() => setTab(g)}>
+                <Icon name={v.icon} size={18} /> {t(v.id, v.en)}
+                {low > 0 && <span className="tab-count">{low}</span>}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {data?.ready && list.length === 0 && <p className="card">{t('Belum ada barang yang dicatat di sini.', 'Nothing is being tracked here yet.')}</p>}
 
       <ul className="list">
         {sorted.map((s) => (

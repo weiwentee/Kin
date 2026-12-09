@@ -14,6 +14,14 @@ export const KINDS = {
   other: { en: 'Other', id: 'Lainnya', icon: 'box', unit: 'piece' },
 }
 
+// The two tabs on the Supplies screens. Every kind belongs to exactly one.
+export const GROUPS = {
+  medicine: { en: 'Medicines', id: 'Obat', icon: 'pill', kinds: ['medicine', 'inhaler'], newKind: 'medicine' },
+  daily: { en: 'Daily needs', id: 'Kebutuhan harian', icon: 'box', kinds: ['diaper', 'nutrition', 'care', 'other'], newKind: 'diaper' },
+}
+
+export const groupOf = (kind) => (GROUPS.medicine.kinds.includes(kind) ? 'medicine' : 'daily')
+
 // Units, with the word the helper sees
 export const SUPPLY_UNITS = {
   tablet: { en: 'tablet', many: 'tablets', id: 'tablet' },
