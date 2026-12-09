@@ -87,19 +87,40 @@ ol.sum-list > li > div:first-child::before {
   margin-top: 16px;
 }
 
-/* Printing: just the summary, for the doctor */
+/* Printing: just the summary, for the doctor.
+   The fixed tab bar would otherwise print over the bottom of every page, and the
+   screen-height layout made phones cut the PDF short. */
+@page {
+  margin: 14mm;
+}
+
 @media print {
   .topbar,
+  .tabbar,
   .no-print,
   .chips,
   .sheet-backdrop {
     display: none !important;
   }
 
+  .screen,
+  .screen.has-tabs {
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+    animation: none;
+  }
+
   .visit .card {
     border: none;
     padding: 4px 0;
     background: none;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .visit .section h2 {
+    break-after: avoid;
   }
 }
 
